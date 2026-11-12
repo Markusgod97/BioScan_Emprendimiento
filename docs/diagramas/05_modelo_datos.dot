@@ -1,0 +1,44 @@
+// BioScan · Modelo de datos (SQLite)
+digraph er {
+  graph [rankdir=LR, fontname="Inter", fontsize=22, labelloc=t, label="BioScan · Modelo de datos (SQLite)", pad=0.3, nodesep=0.5, ranksep=0.8, bgcolor="white"];
+  node  [fontname="Inter", fontsize=12, shape=plain];
+  edge  [fontname="Inter", fontsize=12, color="#475569", arrowsize=0.9];
+
+  lotes [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#2F5BEA">
+    <TR><TD BGCOLOR="#2F5BEA"><FONT COLOR="white"><B>lotes</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT" BGCOLOR="#EEF2FF"><B>id</B> (PK)</TD></TR>
+    <TR><TD ALIGN="LEFT">grupo · nombre · creado</TD></TR>
+    <TR><TD ALIGN="LEFT">nm_por_px · n_imagenes</TD></TR>
+    <TR><TD ALIGN="LEFT">tiempo_proceso_s <I>(medido)</I></TD></TR>
+    <TR><TD ALIGN="LEFT">tiempo_manual_s <I>(cronómetro)</I></TD></TR>
+    <TR><TD ALIGN="LEFT">tiempo_bioscan_usuario_s <I>(cronómetro)</I></TD></TR>
+    <TR><TD ALIGN="LEFT">parametros_json</TD></TR></TABLE>>];
+
+  analisis [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#2F5BEA">
+    <TR><TD BGCOLOR="#2F5BEA"><FONT COLOR="white"><B>analisis</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT" BGCOLOR="#EEF2FF"><B>id</B> (PK) · lote_id (FK)</TD></TR>
+    <TR><TD ALIGN="LEFT">archivo · unidad</TD></TR>
+    <TR><TD ALIGN="LEFT">n_particulas · n_aglomerados</TD></TR>
+    <TR><TD ALIGN="LEFT">diametro_medio · mediano · d10 · d50 · d90</TD></TR>
+    <TR><TD ALIGN="LEFT">circularidad_media · relacion_aspecto_media</TD></TR>
+    <TR><TD ALIGN="LEFT">tiempo_proceso_s · advertencias</TD></TR>
+    <TR><TD ALIGN="LEFT" BGCOLOR="#ECFDF5">vp · fp · fn · exactitud · precision_ · recall</TD></TR></TABLE>>];
+
+  particulas [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#2F5BEA">
+    <TR><TD BGCOLOR="#2F5BEA"><FONT COLOR="white"><B>particulas</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT" BGCOLOR="#EEF2FF"><B>id</B> (PK) · analisis_id (FK)</TD></TR>
+    <TR><TD ALIGN="LEFT">etiqueta · x · y · area_px</TD></TR>
+    <TR><TD ALIGN="LEFT">diametro_px · diametro_nm</TD></TR>
+    <TR><TD ALIGN="LEFT">circularidad · relacion_aspecto</TD></TR>
+    <TR><TD ALIGN="LEFT">de_aglomerado · toca_borde</TD></TR></TABLE>>];
+
+  wtp [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#059669">
+    <TR><TD BGCOLOR="#059669"><FONT COLOR="white"><B>wtp</B></FONT></TD></TR>
+    <TR><TD ALIGN="LEFT" BGCOLOR="#ECFDF5"><B>id</B> (PK)</TD></TR>
+    <TR><TD ALIGN="LEFT">grupo (uno por grupo)</TD></TR>
+    <TR><TD ALIGN="LEFT">monto_cop_anual · nota · creado</TD></TR></TABLE>>];
+
+  lotes -> analisis [label="1 : N", arrowhead=crow];
+  analisis -> particulas [label="1 : N", arrowhead=crow];
+  lotes -> wtp [label="relación por «grupo»\n(sin clave foránea)", style=dashed, arrowhead=none, fontsize=11];
+}

@@ -1,0 +1,29 @@
+// BioScan · Arquitectura de componentes
+digraph arq {
+  graph [rankdir=TB, fontname="Inter", fontsize=22, labelloc=t, label="BioScan · Arquitectura de componentes del PMV", pad=0.3, nodesep=0.4, ranksep=0.55, bgcolor="white", compound=true];
+  node  [fontname="Inter", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EEF2FF", color="#2F5BEA", penwidth=1.4, margin="0.2,0.1"];
+  edge  [fontname="Inter", fontsize=12, color="#475569", arrowsize=0.8];
+
+  usr   [label="Investigador / grupo piloto\n(navegador web)", shape=oval, fillcolor="#2F5BEA", fontcolor=white];
+  ext   [label="Cliente externo\n(otro sistema o script)", shape=oval, fillcolor="#F1F5F9", color="#64748B"];
+
+  subgraph cluster_pres { label="Presentación"; fontname="Inter"; fontsize=14; style="rounded"; color="#CBD5E1";
+    app [label="Dashboard · Streamlit (app.py)\nProcesar lote · Historial · Indicadores"];
+    api [label="API REST · FastAPI (bioscan/api.py)\n/lotes · /analisis · /wtp · /indicadores"];
+  }
+  subgraph cluster_neg { label="Lógica de negocio"; fontname="Inter"; fontsize=14; style="rounded"; color="#CBD5E1";
+    srv [label="Servicio común (service.py)\nlotes · validación · cronómetros · exportación"];
+    ind [label="Indicadores del PMV\n(indicadores.py)"];
+    met [label="Métricas (metrics.py)\nVP · FP · FN → exactitud, precisión, recall"];
+    vis [label="Visión por computador (pipeline.py)\nOpenCV · scikit-image · SciPy"];
+  }
+  subgraph cluster_dat { label="Datos"; fontname="Inter"; fontsize=14; style="rounded"; color="#CBD5E1";
+    sql [label="SQLite\ndata/bioscan.db", shape=cylinder, fillcolor="#ECFDF5", color="#059669"];
+    dsk [label="Disco: data/resultados\nimágenes de cada paso y etiquetas", shape=folder, fillcolor="#ECFDF5", color="#059669"];
+  }
+
+  usr -> app [label="HTTP :8501"]; ext -> api [label="HTTP :8000"];
+  app -> srv; api -> srv; app -> ind; api -> ind;
+  srv -> vis; srv -> met; srv -> sql; srv -> dsk;
+  ind -> sql [label="solo lectura"];
+}

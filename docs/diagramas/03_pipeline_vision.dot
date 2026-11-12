@@ -1,0 +1,29 @@
+// BioScan · Pipeline de visión por computador
+digraph pipeline {
+  graph [rankdir=TB, fontname="Inter", fontsize=22, labelloc=t, label="BioScan · Pipeline de visión por computador", pad=0.3, nodesep=0.35, ranksep=0.36, bgcolor="white"];
+  node  [fontname="Inter", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EEF2FF", color="#2F5BEA", penwidth=1.4, margin="0.18,0.09"];
+  edge  [fontname="Inter", fontsize=12, color="#475569", arrowsize=0.8];
+
+  in   [label="Imagen SEM/TEM + escala (nm/px) + parámetros", shape=oval, fillcolor="#2F5BEA", fontcolor=white];
+  p1   [label="1 · Escala de grises y recorte\nde la banda inferior del microscopio"];
+  d0   [label="¿Imagen casi uniforme\n(desv. estándar < 2)?", shape=diamond, fillcolor="#FFF7E6", color="#D97706", margin="0.02,0.02"];
+  p2   [label="2 · Preprocesamiento: suavizado gaussiano\nresta de fondo · CLAHE"];
+  p3   [label="3 · Segmentación: umbral de Otsu o adaptativo\napertura/cierre · relleno de huecos · objetos pequeños"];
+  d1   [label="¿Segmentación válida?\ncobertura entre 0 y 90 %\ny separación ≥ 0,4 σ", shape=diamond, fillcolor="#FFF7E6", color="#D97706", margin="0.02,0.02"];
+  vac  [label="Resultado vacío con\nadvertencia explicada\nal usuario (0 partículas)", fillcolor="#FEF2F2", color="#DC2626"];
+  p4   [label="4 · Transformada de distancia"];
+  d3   [label="¿Separar\naglomerados?", shape=diamond, fillcolor="#FFF7E6", color="#D97706", margin="0.02,0.02"];
+  p5a  [label="5 · h-máximas + watershed:\ncada máximo = una partícula"];
+  p5b  [label="5 · Componentes conexos:\ncada región = una partícula", fillcolor="#F1F5F9", color="#64748B"];
+  p6   [label="6 · Medición (regionprops): área · diámetro equivalente\ncircularidad · relación de aspecto\nfiltro por tamaño mínimo y, si se pide, por bordes"];
+  out  [label="Resultado: conteo · tabla por partícula · D10/D50/D90\nimagen superpuesta (verde: aislada; naranja: separada\nde un aglomerado) · imágenes de cada paso", fillcolor="#ECFDF5", color="#059669"];
+
+  in -> p1 -> d0;
+  d0 -> vac [label="sí"]; d0 -> p2 [label="no"];
+  p2 -> p3 -> d1;
+  d1 -> vac [label="no"]; d1 -> p4 [label="sí (separación < 0,8 σ:\nadvertencia de revisión)"];
+  p4 -> d3;
+  d3 -> p5a [label="sí"]; d3 -> p5b [label="no"];
+  p5a -> p6; p5b -> p6; p6 -> out;
+  {rank=same; d0; vac}
+}

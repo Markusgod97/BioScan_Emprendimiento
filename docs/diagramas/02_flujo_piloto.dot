@@ -1,0 +1,23 @@
+// BioScan · Flujo de medición del piloto
+digraph flujo2 {
+  graph [rankdir=TB, fontname="Inter", fontsize=22, labelloc=t, label="BioScan · Flujo de medición del piloto", pad=0.3, nodesep=0.35, ranksep=0.4, bgcolor="white"];
+  node  [fontname="Inter", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EEF2FF", color="#2F5BEA", penwidth=1.4, margin="0.18,0.09"];
+  edge  [fontname="Inter", fontsize=12, color="#475569", arrowsize=0.8];
+
+  ini  [label="Lote analizado y guardado (diagrama 01)", shape=oval, fillcolor="#2F5BEA", fontcolor=white];
+  ref  [label="¿Hay referencia manual\n(CSV con centros x,y)?", shape=diamond, fillcolor="#FFF7E6", color="#D97706", margin="0.02,0.02"];
+  val  [label="Validación: VP · FP · FN\nExactitud · precisión · recall", fillcolor="#ECFDF5", color="#059669"];
+  sinv [label="El indicador queda\n«SIN DATOS»", fillcolor="#F1F5F9", color="#64748B"];
+  cron [label="Cronómetros: tiempo del análisis manual del lote\ny tiempo del flujo completo con BioScan", fillcolor="#ECFDF5", color="#059669"];
+  exp  [label="Exportación de resultados: CSV · Excel · PDF"];
+  wtp  [label="Registro de la disposición a pagar\n(un monto en COP por año y por grupo)", fillcolor="#ECFDF5", color="#059669"];
+  hist [label="Cada lote nuevo queda en el historial\n(fecha, grupo, tiempos, métricas)"];
+  ind  [label="Indicadores del PMV calculados solo desde SQLite:\ntiempo por lote · exactitud/precisión/recall · frecuencia de uso\nretención · disposición a pagar\n«SIN DATOS» si falta información: nada se estima", fillcolor="#DBEAFE"];
+  dec  [label="Decisión con evidencia real:\nescalar · pivotar · abandonar", shape=octagon, fillcolor="#FFF7E6", color="#D97706"];
+
+  ini -> ref;
+  ref -> val [label="sí"]; ref -> sinv [label="no"];
+  val -> cron; sinv -> cron;
+  cron -> exp -> wtp -> hist -> ind -> dec;
+  {rank=same; val; sinv}
+}

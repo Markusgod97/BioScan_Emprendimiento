@@ -1,0 +1,34 @@
+// BioScan · Flujo de procesamiento de un lote
+digraph flujo1 {
+  graph [rankdir=TB, fontname="Inter", fontsize=22, labelloc=t, label="BioScan · Flujo de procesamiento de un lote", pad=0.3, nodesep=0.35, ranksep=0.38, bgcolor="white"];
+  node  [fontname="Inter", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EEF2FF", color="#2F5BEA", penwidth=1.4, margin="0.18,0.09"];
+  edge  [fontname="Inter", fontsize=12, color="#475569", arrowsize=0.8];
+
+  ini   [label="Inicio", shape=oval, fillcolor="#2F5BEA", fontcolor=white];
+  sube  [label="El investigador sube las imágenes SEM/TEM del lote\n(PNG, JPG o TIFF) y nombra el lote y el grupo"];
+  esc   [label="¿Se conoce la escala?", shape=diamond, fillcolor="#FFF7E6", color="#D97706", margin="0.02,0.02"];
+  escA  [label="Escribe\nlos nm/px"];
+  escB  [label="Calibra con la barra\n(px y nm)"];
+  escC  [label="Sin calibrar:\nresultados en px", fillcolor="#F1F5F9", color="#64748B"];
+  cfg   [label="Configuración de lote: polaridad · umbral · separación de\naglomerados · tamaño mínimo · recorte de la banda inferior\n(el dashboard y la API usan el mismo servicio)"];
+  leg   [label="¿La imagen\nse puede leer?", shape=diamond, fillcolor="#FFF7E6", color="#D97706", margin="0.02,0.02"];
+  pipe  [label="Pipeline de visión por computador\n(diagrama 03): conteo · diámetro ·\ncircularidad · relación de aspecto"];
+  err   [label="Se reporta el error\nde esa imagen;\nel lote continúa", fillcolor="#FEF2F2", color="#DC2626"];
+  alguna [label="¿Se analizó al\nmenos una imagen?", shape=diamond, fillcolor="#FFF7E6", color="#D97706", margin="0.02,0.02"];
+  guarda [label="Se guarda en SQLite: lote · análisis · partículas\nImágenes de cada paso en disco", fillcolor="#ECFDF5", color="#059669"];
+  rech  [label="Se rechaza el lote:\nno queda nada\nen el historial", fillcolor="#FEF2F2", color="#DC2626"];
+  res   [label="El usuario ve el resultado: imagen segmentada · histograma\nD10/D50/D90 · paso a paso · tabla de mediciones"];
+  fin   [label="Continúa en el flujo de medición del piloto (diagrama 02)", shape=oval, fillcolor="#2F5BEA", fontcolor=white];
+
+  ini -> sube -> esc;
+  esc -> escA [label="sí"]; esc -> escB [label="sí, barra"]; esc -> escC [label="no"];
+  escA -> cfg; escB -> cfg; escC -> cfg;
+  cfg -> leg;
+  leg -> pipe [label="sí"]; leg -> err [label="no"];
+  pipe -> alguna; err -> alguna;
+  alguna -> guarda [label="sí"]; alguna -> rech [label="no"];
+  guarda -> res -> fin;
+  {rank=same; escA; escB; escC}
+  {rank=same; pipe; err}
+  {rank=same; guarda; rech}
+}
