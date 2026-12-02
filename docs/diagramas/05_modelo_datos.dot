@@ -32,13 +32,6 @@ digraph er {
     <TR><TD ALIGN="LEFT">circularidad · relacion_aspecto</TD></TR>
     <TR><TD ALIGN="LEFT">de_aglomerado · toca_borde</TD></TR></TABLE>>];
 
-  wtp [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#059669">
-    <TR><TD BGCOLOR="#059669"><FONT COLOR="white"><B>wtp</B></FONT></TD></TR>
-    <TR><TD ALIGN="LEFT" BGCOLOR="#ECFDF5"><B>id</B> (PK)</TD></TR>
-    <TR><TD ALIGN="LEFT">grupo (uno por grupo)</TD></TR>
-    <TR><TD ALIGN="LEFT">monto_cop_anual · nota · creado</TD></TR></TABLE>>];
-
   lotes -> analisis [label="1 : N", arrowhead=crow];
   analisis -> particulas [label="1 : N", arrowhead=crow];
-  lotes -> wtp [label="relación por «grupo»\n(sin clave foránea)", style=dashed, arrowhead=none, fontsize=11];
 }

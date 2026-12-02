@@ -8,17 +8,39 @@ errores a códigos HTTP (400 entrada inválida, 404 no existe).
 """
 from __future__ import annotations
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+import hmac
+import os
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Security, UploadFile
 from fastapi.responses import FileResponse, Response
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
-from . import indicadores, service
+from . import __version__, indicadores, service
+from .acceso import PREFIJO_PLANTILLA
 from .pipeline import PASOS, Parametros, calibrar_escala
 
 MAX_ARCHIVOS = 100
 MAX_BYTES_ARCHIVO = 60 * 1024 * 1024
 
-app = FastAPI(title="BioScan API", version="1.0",
+RUTAS_ABIERTAS = {"/health"}
+_cabecera_clave = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def exigir_clave(request: Request, clave: str | None = Security(_cabecera_clave)):
+    """Si BIOSCAN_API_KEY está definida, todas las rutas (menos /health) piden la cabecera X-API-Key."""
+    esperada = os.environ.get("BIOSCAN_API_KEY", "").strip()
+    if not esperada or request.url.path in RUTAS_ABIERTAS:
+        return
+    if esperada.upper().startswith(PREFIJO_PLANTILLA):       # falla cerrado: la clave de la plantilla es pública
+        raise HTTPException(503, "La clave de la API es la de la plantilla (empieza por «CAMBIAR»): "
+                                 "el administrador debe definir una propia en BIOSCAN_API_KEY.")
+    if not clave or not hmac.compare_digest(clave.encode("utf-8"), esperada.encode("utf-8")):
+        raise HTTPException(401, "Falta la clave de API o no es válida (cabecera X-API-Key).",
+                            headers={"WWW-Authenticate": "ApiKey"})
+
+
+app = FastAPI(title="BioScan API", version=__version__, dependencies=[Depends(exigir_clave)],
               description="Conteo y medición automática de nanopartículas en imágenes SEM/TEM.")
 
 
@@ -47,15 +69,9 @@ class Tiempos(BaseModel):
     bioscan_usuario_s: float | None = Field(None, gt=0, description="Cronómetro del flujo completo con BioScan (s)")
 
 
-class Wtp(BaseModel):
-    grupo: str
-    monto_cop_anual: float = Field(..., gt=0)
-    nota: str | None = None
-
-
 @app.get("/health")
 def health():
-    return {"estado": "ok", "servicio": "BioScan"}
+    return {"estado": "ok", "servicio": "BioScan", "version": __version__}
 
 
 @app.post("/lotes", status_code=201)
@@ -179,14 +195,6 @@ def imagen(analisis_id: int, paso: str):
 async def validar(analisis_id: int, referencia: UploadFile = File(..., description="CSV con columnas x,y")):
     try:
         return service.validar_analisis(analisis_id, await referencia.read())
-    except Exception as e:  # noqa: BLE001
-        _falla(e)
-
-
-@app.post("/wtp", status_code=201)
-def registrar_wtp(w: Wtp):
-    try:
-        return service.registrar_wtp(w.grupo, w.monto_cop_anual, w.nota)
     except Exception as e:  # noqa: BLE001
         _falla(e)
 

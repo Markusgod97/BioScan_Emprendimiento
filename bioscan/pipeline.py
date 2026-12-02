@@ -164,12 +164,17 @@ def _a_bgr(gris: np.ndarray) -> np.ndarray:
 def _superposicion(gris: np.ndarray, etiquetas: np.ndarray, de_aglomerado: set[int]) -> np.ndarray:
     """Contornos verdes (aisladas) y naranja (separadas de un aglomerado) sobre la imagen."""
     out = _a_bgr(gris)
-    for e in np.unique(etiquetas):
-        if e == 0:
+    alto, ancho = etiquetas.shape
+    # Se trabaja sobre el recuadro de cada partícula (no sobre la imagen completa): el costo
+    # crece con el área de las partículas y no con partículas × píxeles de la imagen.
+    for e, caja in enumerate(ndi.find_objects(etiquetas), start=1):
+        if caja is None:
             continue
-        m = (etiquetas == e).astype(np.uint8)
-        cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        color = (0, 140, 255) if int(e) in de_aglomerado else (60, 200, 60)
+        y0, y1 = max(caja[0].start - 1, 0), min(caja[0].stop + 1, alto)
+        x0, x1 = max(caja[1].start - 1, 0), min(caja[1].stop + 1, ancho)
+        m = (etiquetas[y0:y1, x0:x1] == e).astype(np.uint8)
+        cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE, offset=(x0, y0))
+        color = (0, 140, 255) if e in de_aglomerado else (60, 200, 60)
         cv2.drawContours(out, cs, -1, color, 1)
     return out
 
@@ -257,7 +262,6 @@ def analizar_imagen(imagen_bgr: np.ndarray, nm_por_px: float | None = None,
         de_aglomerado.update(ls)
 
     filas: list[dict] = []
-    conservadas = np.zeros_like(etiquetas)
     for rp in props:
         if rp.area < p.area_min_px:
             continue
@@ -279,15 +283,22 @@ def analizar_imagen(imagen_bgr: np.ndarray, nm_por_px: float | None = None,
             de_aglomerado=int(rp.label) in de_aglomerado, toca_borde=bool(toca_borde),
         )
         filas.append(fila)
-        conservadas[etiquetas == rp.label] = rp.label
 
-    col = "diametro_nm" if nm_por_px else "diametro_px"
+    # Mapa con solo las partículas conservadas, en una pasada por la imagen (tabla de consulta)
+    # en lugar de una comparación de imagen completa por cada partícula.
+    tabla = np.zeros(int(etiquetas.max()) + 1, dtype=etiquetas.dtype)
+    conservadas_ids = np.array([f["etiqueta"] for f in filas], dtype=np.int64)
+    tabla[conservadas_ids] = conservadas_ids
+    conservadas = tabla[etiquetas]
+
+    col ="diametro_nm" if nm_por_px else "diametro_px"
     est = _estadisticas(
         np.array([f[col] for f in filas], float),
         np.array([f["circularidad"] for f in filas], float),
         np.array([f["relacion_aspecto"] for f in filas], float),
     )
-    n_aglo = len({c for c, ls in aglomerados.items() if any(l in {f["etiqueta"] for f in filas} for l in ls)})
+    conservadas_set = set(conservadas_ids.tolist())
+    n_aglo = sum(1 for ls in aglomerados.values() if conservadas_set.intersection(ls))
 
     pasos["2_preprocesada"] = _a_bgr(pre)
     pasos["3_binaria"] = _a_bgr(binaria)

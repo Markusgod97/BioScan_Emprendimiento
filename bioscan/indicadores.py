@@ -13,7 +13,6 @@ import pandas as pd
 
 from . import db, metrics
 
-SUPUESTO_WTP_COP = 2_400_000      # ARPU supuesto en el modelo de negocio (COP por año)
 VENTANA_RETENCION_DIAS = 30
 
 
@@ -31,7 +30,6 @@ def calcular(ruta_db: str | Path | None = None, ahora: datetime | None = None) -
     try:
         lotes = [dict(f) for f in con.execute("SELECT * FROM lotes ORDER BY creado, id")]
         analisis = [dict(f) for f in con.execute("SELECT * FROM analisis")]
-        wtp = [dict(f) for f in con.execute("SELECT * FROM wtp ORDER BY id")]
     finally:
         con.close()
 
@@ -84,27 +82,12 @@ def calcular(ruta_db: str | Path | None = None, ahora: datetime | None = None) -
             abiertos += 1
     ind["retencion"] = {"retenidos": retenidos, "evaluables": evaluables, "ventana_abierta": abiertos,
                         "pct": _redondear(retenidos / evaluables * 100, 1) if evaluables else None}
-
-    # --- disposición a pagar ---------------------------------------------------------------
-    montos = [w["monto_cop_anual"] for w in wtp]
-    w = {"n": len(montos), "media": None, "mediana": None, "minimo": None, "maximo": None,
-         "supuesto": SUPUESTO_WTP_COP, "brecha_pct": None}
-    if montos:
-        media = statistics.mean(montos)
-        w.update(media=_redondear(media, 0), mediana=_redondear(statistics.median(montos), 0),
-                 minimo=min(montos), maximo=max(montos),
-                 brecha_pct=_redondear((media - SUPUESTO_WTP_COP) / SUPUESTO_WTP_COP * 100, 1))
-    ind["wtp"] = w
     return ind
 
 
 # ----------------------------------------------------------------------------
 # presentación
 # ----------------------------------------------------------------------------
-def _cop(v) -> str:
-    return "$" + f"{v:,.0f}".replace(",", ".")
-
-
 def a_filas(ind: dict) -> list[dict]:
     SIN = "SIN DATOS"
     f = []
@@ -134,14 +117,6 @@ def a_filas(ind: dict) -> list[dict]:
                   f"Grupos que registran un segundo lote dentro de {VENTANA_RETENCION_DIAS} días del primero.{extra}", "CON DATOS"))
     else:
         f.append(("Retención", SIN, f"Ningún grupo ha cumplido aún la ventana de {VENTANA_RETENCION_DIAS} días ni registra un segundo lote.", SIN))
-    w = ind["wtp"]
-    if w["n"]:
-        signo = "por debajo" if w["brecha_pct"] < 0 else "por encima"
-        f.append(("Disposición a pagar (COP por año)", f"Media {_cop(w['media'])} · mediana {_cop(w['mediana'])}",
-                  f"{w['n']} grupo(s); rango {_cop(w['minimo'])}–{_cop(w['maximo'])}. {abs(w['brecha_pct'])} % {signo} del supuesto de {_cop(w['supuesto'])}.", "CON DATOS"))
-    else:
-        f.append(("Disposición a pagar (COP por año)", SIN, f"Aún no se registra ningún monto (supuesto del modelo: {_cop(w['supuesto'])}).", SIN))
-    f.append(("Costos frente a ingresos", "PENDIENTE", "Se calcula fuera del sistema con los costos reales de operación y la disposición a pagar registrada.", "PENDIENTE"))
     return [dict(zip(("Indicador", "Valor", "Base de cálculo", "Estado"), x)) for x in f]
 
 

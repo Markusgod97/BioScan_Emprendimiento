@@ -9,7 +9,7 @@ digraph arq {
 
   subgraph cluster_pres { label="Presentación"; fontname="Inter"; fontsize=14; style="rounded"; color="#CBD5E1";
     app [label="Dashboard · Streamlit (app.py)\nProcesar lote · Historial · Indicadores"];
-    api [label="API REST · FastAPI (bioscan/api.py)\n/lotes · /analisis · /wtp · /indicadores"];
+    api [label="API REST · FastAPI (bioscan/api.py)\n/lotes · /analisis · /indicadores"];
   }
   subgraph cluster_neg { label="Lógica de negocio"; fontname="Inter"; fontsize=14; style="rounded"; color="#CBD5E1";
     srv [label="Servicio común (service.py)\nlotes · validación · cronómetros · exportación"];

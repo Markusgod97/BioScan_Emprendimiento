@@ -191,7 +191,7 @@ class TestServicioYDb(BaseTemporal):
         with self.assertRaises(service.NoEncontrado):
             service.validar_analisis(9999, _csv(pts[0]))
 
-    def test_cronometros_y_wtp(self):
+    def test_cronometros(self):
         r, _ = self._lote()
         service.fijar_tiempos(r["lote_id"], manual_s=3600)
         service.fijar_tiempos(r["lote_id"], bioscan_usuario_s=600)
@@ -201,11 +201,6 @@ class TestServicioYDb(BaseTemporal):
             service.fijar_tiempos(r["lote_id"], manual_s=-5)
         with self.assertRaises(service.NoEncontrado):
             service.fijar_tiempos(999, manual_s=10)
-        service.registrar_wtp("Grupo 1", 1_000_000)
-        service.registrar_wtp("Grupo 1", 1_200_000)  # reemplaza
-        self.assertEqual(len(service.listar_wtp()), 1)
-        with self.assertRaises(ValueError):
-            service.registrar_wtp("Grupo 1", 0)
 
     def test_exportaciones_son_archivos_validos(self):
         r, _ = self._lote((31, 32))
@@ -228,9 +223,10 @@ class TestServicioYDb(BaseTemporal):
         ind = indicadores.calcular()
         self.assertEqual((ind["n_lotes"], ind["n_grupos"]), (0, 0))
         filas = {f["Indicador"]: f for f in indicadores.a_filas(ind)}
-        for nombre in ("Tiempo por lote", "Exactitud, precisión y recall", "Frecuencia de uso", "Retención", "Disposición a pagar (COP por año)"):
+        for nombre in ("Tiempo por lote", "Exactitud, precisión y recall", "Frecuencia de uso", "Retención"):
             self.assertEqual(filas[nombre]["Estado"], "SIN DATOS", nombre)
-        self.assertEqual(filas["Costos frente a ingresos"]["Estado"], "PENDIENTE")
+        # el modelo de negocio (disposición a pagar, costos e ingresos) no es parte de la plataforma
+        self.assertEqual(set(filas), {"Tiempo por lote", "Exactitud, precisión y recall", "Frecuencia de uso", "Retención"})
 
     def test_indicadores_con_datos(self):
         r1, pts = self._lote((41,), "L1", "Grupo 1")
@@ -238,14 +234,10 @@ class TestServicioYDb(BaseTemporal):
         self._lote((43,), "L3", "Grupo 2")
         service.validar_analisis(r1["analisis_ids"][0], _csv(pts[0]))
         service.fijar_tiempos(r1["lote_id"], 7200, 900)
-        service.registrar_wtp("Grupo 1", 1_000_000)
-        service.registrar_wtp("Grupo 2", 1_000_000)
         ind = indicadores.calcular()
         self.assertEqual((ind["n_grupos"], ind["n_lotes"], ind["n_analisis"]), (2, 3, 3))
         self.assertEqual(ind["tiempo_por_lote"]["reduccion_pct"], 87.5)
         self.assertEqual(ind["metricas"]["n_imagenes_validadas"], 1)
-        self.assertEqual(ind["wtp"]["media"], 1_000_000)
-        self.assertEqual(ind["wtp"]["brecha_pct"], -58.3)
         # Grupo 1 tiene 2 lotes en el mismo instante; Grupo 2 solo uno: retención 1 de 1 evaluable (Grupo 2 aún en ventana)
         self.assertEqual(ind["retencion"]["retenidos"], 1)
         self.assertEqual(ind["retencion"]["ventana_abierta"], 1)
@@ -297,7 +289,6 @@ class TestApi(BaseTemporal):
         self.assertEqual(v.status_code, 200, v.text)
         self.assertGreater(v.json()["recall"], 0.85)
         self.assertEqual(c.put(f"/lotes/{lid}/tiempos", json={"manual_s": 3000, "bioscan_usuario_s": 500}).status_code, 200)
-        self.assertEqual(c.post("/wtp", json={"grupo": "Grupo 1", "monto_cop_anual": 1_000_000}).status_code, 201)
         ind = c.get("/indicadores").json()
         self.assertEqual(ind["tiempo_por_lote"]["reduccion_pct"], 83.3)
         for fmt in ("csv", "xlsx", "pdf"):
@@ -311,7 +302,7 @@ class TestApi(BaseTemporal):
         self.assertEqual(c.get("/lotes/999").status_code, 404)
         self.assertEqual(c.get("/analisis/999/imagen/5_segmentacion").status_code, 404)
         self.assertIn(c.get("/analisis/1/imagen/../../etc").status_code, (400, 404, 422))
-        self.assertEqual(c.post("/wtp", json={"grupo": "G", "monto_cop_anual": -1}).status_code, 422)
+        self.assertEqual(c.post("/wtp", json={"grupo": "G", "monto_cop_anual": 1}).status_code, 404)  # ya no existe en la plataforma
         r = c.post("/lotes", data={"grupo": "G", "nombre": "x"}, files=[("archivos", ("m.png", b"no es imagen", "image/png"))])
         self.assertEqual(r.status_code, 400)
         self.assertEqual(c.get("/lotes").json(), [])

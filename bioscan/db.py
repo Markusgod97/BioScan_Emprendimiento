@@ -1,9 +1,8 @@
 """
 db.py — esquema y conexión de SQLite.
 
-Todo lo que el piloto registra (lotes, análisis, partículas, validaciones, cronómetros y
-disposición a pagar) vive en un solo archivo, `data/bioscan.db`, y de ahí salen los indicadores
-del PMV. Se puede cambiar con la variable de entorno BIOSCAN_DB.
+Todo lo que el piloto registra (lotes, análisis, partículas, validaciones y cronómetros)
+vive en un solo archivo, `data/bioscan.db`, y de ahí salen los indicadores del PMV. Se puede cambiar con la variable de entorno BIOSCAN_DB.
 """
 from __future__ import annotations
 
@@ -76,14 +75,6 @@ CREATE TABLE IF NOT EXISTS particulas (
     toca_borde       INTEGER
 );
 
-CREATE TABLE IF NOT EXISTS wtp (
-    id                INTEGER PRIMARY KEY AUTOINCREMENT,
-    grupo             TEXT NOT NULL,
-    monto_cop_anual   REAL NOT NULL,
-    nota              TEXT,
-    creado            TEXT NOT NULL
-);
-
 CREATE INDEX IF NOT EXISTS ix_analisis_lote ON analisis(lote_id);
 CREATE INDEX IF NOT EXISTS ix_particulas_analisis ON particulas(analisis_id);
 """
@@ -92,7 +83,7 @@ CREATE INDEX IF NOT EXISTS ix_particulas_analisis ON particulas(analisis_id);
 def conectar(ruta: str | Path | None = None) -> sqlite3.Connection:
     ruta = Path(ruta) if ruta else ruta_db_por_defecto()
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(str(ruta))
+    con = sqlite3.connect(str(ruta), timeout=30)   # espera si otra sesión está escribiendo
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript(ESQUEMA)

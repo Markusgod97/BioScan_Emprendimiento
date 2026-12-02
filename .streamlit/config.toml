@@ -3,4 +3,9 @@ base = "light"
 primaryColor = "#2F5BEA"
 
 [server]
-maxUploadSize = 200
+headless = true
+maxUploadSize = 200            # MB; la app además limita cada imagen a 60 MB
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false

@@ -12,7 +12,7 @@
 <text text-anchor="middle" x="513.5" y="-431.55" font-family="Inter" font-size="22.00">BioScan · Arquitectura de componentes del PMV</text>
 <g id="clust1" class="cluster">
 <title>cluster_pres</title>
-<path fill="white" stroke="#cbd5e1" d="M99,-239.75C99,-239.75 624,-239.75 624,-239.75 630,-239.75 636,-245.75 636,-251.75 636,-251.75 636,-308.75 636,-308.75 636,-314.75 630,-320.75 624,-320.75 624,-320.75 99,-320.75 99,-320.75 93,-320.75 87,-314.75 87,-308.75 87,-308.75 87,-251.75 87,-251.75 87,-245.75 93,-239.75 99,-239.75"/>
+<path fill="white" stroke="#cbd5e1" d="M100,-239.75C100,-239.75 623,-239.75 623,-239.75 629,-239.75 635,-245.75 635,-251.75 635,-251.75 635,-308.75 635,-308.75 635,-314.75 629,-320.75 623,-320.75 623,-320.75 100,-320.75 100,-320.75 94,-320.75 88,-314.75 88,-308.75 88,-308.75 88,-251.75 88,-251.75 88,-245.75 94,-239.75 100,-239.75"/>
 <text text-anchor="middle" x="361.5" y="-305.55" font-family="Inter" font-size="14.00">Presentación</text>
 </g>
 <g id="clust2" class="cluster">
@@ -28,23 +28,23 @@
 <!-- usr -->
 <g id="node1" class="node">
 <title>usr</title>
-<ellipse fill="#2f5bea" stroke="#2f5bea" stroke-width="1.4" cx="222" cy="-391.45" rx="135.11" ry="29.9"/>
-<text text-anchor="middle" x="222" y="-395.05" font-family="Inter" font-size="13.00" fill="white">Investigador / grupo piloto</text>
-<text text-anchor="middle" x="222" y="-381.05" font-family="Inter" font-size="13.00" fill="white">(navegador web)</text>
+<ellipse fill="#2f5bea" stroke="#2f5bea" stroke-width="1.4" cx="223" cy="-391.45" rx="135.11" ry="29.9"/>
+<text text-anchor="middle" x="223" y="-395.05" font-family="Inter" font-size="13.00" fill="white">Investigador / grupo piloto</text>
+<text text-anchor="middle" x="223" y="-381.05" font-family="Inter" font-size="13.00" fill="white">(navegador web)</text>
 </g>
 <!-- app -->
 <g id="node3" class="node">
 <title>app</title>
-<path fill="#eef2ff" stroke="#2f5bea" stroke-width="1.4" d="M337,-289.75C337,-289.75 107,-289.75 107,-289.75 101,-289.75 95,-283.75 95,-277.75 95,-277.75 95,-259.75 95,-259.75 95,-253.75 101,-247.75 107,-247.75 107,-247.75 337,-247.75 337,-247.75 343,-247.75 349,-253.75 349,-259.75 349,-259.75 349,-277.75 349,-277.75 349,-283.75 343,-289.75 337,-289.75"/>
-<text text-anchor="middle" x="222" y="-272.35" font-family="Inter" font-size="13.00">Dashboard · Streamlit (app.py)</text>
-<text text-anchor="middle" x="222" y="-258.35" font-family="Inter" font-size="13.00">Procesar lote · Historial · Indicadores</text>
+<path fill="#eef2ff" stroke="#2f5bea" stroke-width="1.4" d="M338,-289.75C338,-289.75 108,-289.75 108,-289.75 102,-289.75 96,-283.75 96,-277.75 96,-277.75 96,-259.75 96,-259.75 96,-253.75 102,-247.75 108,-247.75 108,-247.75 338,-247.75 338,-247.75 344,-247.75 350,-253.75 350,-259.75 350,-259.75 350,-277.75 350,-277.75 350,-283.75 344,-289.75 338,-289.75"/>
+<text text-anchor="middle" x="223" y="-272.35" font-family="Inter" font-size="13.00">Dashboard · Streamlit (app.py)</text>
+<text text-anchor="middle" x="223" y="-258.35" font-family="Inter" font-size="13.00">Procesar lote · Historial · Indicadores</text>
 </g>
 <!-- usr&#45;&gt;app -->
 <g id="edge1" class="edge">
 <title>usr&#45;&gt;app</title>
-<path fill="none" stroke="#475569" d="M222,-361.54C222,-342.34 222,-317.25 222,-298.16"/>
-<polygon fill="#475569" stroke="#475569" points="224.8,-298.12 222,-290.12 219.2,-298.12 224.8,-298.12"/>
-<text text-anchor="middle" x="255.5" y="-332.15" font-family="Inter" font-size="12.00">HTTP :8501</text>
+<path fill="none" stroke="#475569" d="M223,-361.54C223,-342.34 223,-317.25 223,-298.16"/>
+<polygon fill="#475569" stroke="#475569" points="225.8,-298.12 223,-290.12 220.2,-298.12 225.8,-298.12"/>
+<text text-anchor="middle" x="256.5" y="-332.15" font-family="Inter" font-size="12.00">HTTP :8501</text>
 </g>
 <!-- ext -->
 <g id="node2" class="node">
@@ -56,9 +56,9 @@
 <!-- api -->
 <g id="node4" class="node">
 <title>api</title>
-<path fill="#eef2ff" stroke="#2f5bea" stroke-width="1.4" d="M615.5,-289.75C615.5,-289.75 390.5,-289.75 390.5,-289.75 384.5,-289.75 378.5,-283.75 378.5,-277.75 378.5,-277.75 378.5,-259.75 378.5,-259.75 378.5,-253.75 384.5,-247.75 390.5,-247.75 390.5,-247.75 615.5,-247.75 615.5,-247.75 621.5,-247.75 627.5,-253.75 627.5,-259.75 627.5,-259.75 627.5,-277.75 627.5,-277.75 627.5,-283.75 621.5,-289.75 615.5,-289.75"/>
+<path fill="#eef2ff" stroke="#2f5bea" stroke-width="1.4" d="M614.5,-289.75C614.5,-289.75 391.5,-289.75 391.5,-289.75 385.5,-289.75 379.5,-283.75 379.5,-277.75 379.5,-277.75 379.5,-259.75 379.5,-259.75 379.5,-253.75 385.5,-247.75 391.5,-247.75 391.5,-247.75 614.5,-247.75 614.5,-247.75 620.5,-247.75 626.5,-253.75 626.5,-259.75 626.5,-259.75 626.5,-277.75 626.5,-277.75 626.5,-283.75 620.5,-289.75 614.5,-289.75"/>
 <text text-anchor="middle" x="503" y="-272.35" font-family="Inter" font-size="13.00">API REST · FastAPI (bioscan/api.py)</text>
-<text text-anchor="middle" x="503" y="-258.35" font-family="Inter" font-size="13.00">/lotes · /analisis · /wtp · /indicadores</text>
+<text text-anchor="middle" x="503" y="-258.35" font-family="Inter" font-size="13.00">/lotes · /analisis · /indicadores</text>
 </g>
 <!-- ext&#45;&gt;api -->
 <g id="edge2" class="edge">
@@ -77,8 +77,8 @@
 <!-- app&#45;&gt;srv -->
 <g id="edge3" class="edge">
 <title>app&#45;&gt;srv</title>
-<path fill="none" stroke="#475569" d="M225.24,-247.51C227.6,-232.74 230.84,-212.51 233.46,-196.13"/>
-<polygon fill="#475569" stroke="#475569" points="236.27,-196.3 234.77,-187.96 230.74,-195.41 236.27,-196.3"/>
+<path fill="none" stroke="#475569" d="M226.04,-247.51C228.25,-232.74 231.29,-212.51 233.74,-196.13"/>
+<polygon fill="#475569" stroke="#475569" points="236.55,-196.28 234.97,-187.96 231.01,-195.45 236.55,-196.28"/>
 </g>
 <!-- ind -->
 <g id="node6" class="node">
@@ -90,8 +90,8 @@
 <!-- app&#45;&gt;ind -->
 <g id="edge5" class="edge">
 <title>app&#45;&gt;ind</title>
-<path fill="none" stroke="#475569" d="M313.19,-247.75C342.66,-240.08 375.16,-230.35 404,-218.75 422.22,-211.42 441.41,-201.35 457.59,-192.09"/>
-<polygon fill="#475569" stroke="#475569" points="459.28,-194.34 464.79,-187.9 456.47,-189.5 459.28,-194.34"/>
+<path fill="none" stroke="#475569" d="M313.68,-247.7C342.99,-240.03 375.31,-230.31 404,-218.75 422.22,-211.41 441.4,-201.33 457.58,-192.07"/>
+<polygon fill="#475569" stroke="#475569" points="459.27,-194.33 464.79,-187.89 456.46,-189.48 459.27,-194.33"/>
 </g>
 <!-- api&#45;&gt;srv -->
 <g id="edge4" class="edge">

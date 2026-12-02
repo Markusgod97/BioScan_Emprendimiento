@@ -1,0 +1,21 @@
+# entorno
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# datos del piloto: nunca se suben al repositorio (imágenes de grupos, mediciones, resultados)
+data/bioscan.db
+data/bioscan.db.nuevo
+data/resultados/
+*.db-journal
+
+# secretos
+.streamlit/secrets.toml
+.env
+
+# editor / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

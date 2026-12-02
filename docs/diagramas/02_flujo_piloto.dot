@@ -10,14 +10,13 @@ digraph flujo2 {
   sinv [label="El indicador queda\n«SIN DATOS»", fillcolor="#F1F5F9", color="#64748B"];
   cron [label="Cronómetros: tiempo del análisis manual del lote\ny tiempo del flujo completo con BioScan", fillcolor="#ECFDF5", color="#059669"];
   exp  [label="Exportación de resultados: CSV · Excel · PDF"];
-  wtp  [label="Registro de la disposición a pagar\n(un monto en COP por año y por grupo)", fillcolor="#ECFDF5", color="#059669"];
   hist [label="Cada lote nuevo queda en el historial\n(fecha, grupo, tiempos, métricas)"];
-  ind  [label="Indicadores del PMV calculados solo desde SQLite:\ntiempo por lote · exactitud/precisión/recall · frecuencia de uso\nretención · disposición a pagar\n«SIN DATOS» si falta información: nada se estima", fillcolor="#DBEAFE"];
+  ind  [label="Indicadores del PMV calculados solo desde SQLite:\ntiempo por lote · exactitud/precisión/recall · frecuencia de uso\nretención\n«SIN DATOS» si falta información: nada se estima", fillcolor="#DBEAFE"];
   dec  [label="Decisión con evidencia real:\nescalar · pivotar · abandonar", shape=octagon, fillcolor="#FFF7E6", color="#D97706"];
 
   ini -> ref;
   ref -> val [label="sí"]; ref -> sinv [label="no"];
   val -> cron; sinv -> cron;
-  cron -> exp -> wtp -> hist -> ind -> dec;
+  cron -> exp -> hist -> ind -> dec;
   {rank=same; val; sinv}
 }

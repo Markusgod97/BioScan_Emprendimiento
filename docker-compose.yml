@@ -1,0 +1,41 @@
+# BioScan completo (dashboard + API) con datos persistentes.
+#
+#   cp .env.example .env      # y completa los códigos
+#   docker compose up -d --build
+#
+# Dashboard: http://localhost:8501    API: http://localhost:8000/docs
+# Respaldo del volumen:  docker run --rm -v bioscan_bioscan-data:/data -v "$PWD":/copia alpine \
+#                            tar czf /copia/respaldo_bioscan.tgz -C /data .
+services:
+  dashboard:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      BIOSCAN_CODIGO_ADMIN: ${BIOSCAN_CODIGO_ADMIN:-}
+      BIOSCAN_CODIGOS_GRUPOS: ${BIOSCAN_CODIGOS_GRUPOS:-}
+      BIOSCAN_MAX_IMAGENES: ${BIOSCAN_MAX_IMAGENES:-20}
+      BIOSCAN_MAX_MEGAPIXELES: ${BIOSCAN_MAX_MEGAPIXELES:-50}
+    volumes:
+      - bioscan-data:/data
+
+  api:
+    build: .
+    restart: unless-stopped
+    command: ["uvicorn", "bioscan.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    environment:
+      BIOSCAN_API_KEY: ${BIOSCAN_API_KEY:-}
+      BIOSCAN_MAX_MEGAPIXELES: ${BIOSCAN_MAX_MEGAPIXELES:-50}
+    volumes:
+      - bioscan-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  bioscan-data:
