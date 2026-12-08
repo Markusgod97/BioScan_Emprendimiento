@@ -1,6 +1,6 @@
 # 06 · Guía de despliegue y operación
 
-Producto: **BioScan v1.1.0**. Esta guía deja el sitio publicado en internet (no solo en tu computador) y explica cómo operarlo.
+Producto: **BioScan v1.2.0**. Esta guía deja el sitio publicado en internet (no solo en tu computador) y explica cómo operarlo.
 
 | Opción | Para qué | Costo | Persistencia de datos | Publica la API |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ Con Git instalado, desde la carpeta del proyecto (en Windows: PowerShell o Git B
 git init -b main
 git add .
 git status                      # revisa: NO deben aparecer bioscan.db, data/resultados, secrets.toml ni .env
-git commit -m "BioScan v1.1.0: PMV desplegable y documentación"
+git commit -m "BioScan v1.2.0: interfaz del prototipo y guía de sustentación"
 # crea un repositorio vacío en https://github.com/new (privado o público) y copia su URL:
 git remote add origin https://github.com/TU_USUARIO/bioscan.git
 git push -u origin main
@@ -171,7 +171,7 @@ Sin secretos ni variables, el panel arranca en modo abierto (solo para desarroll
 - `requirements.txt`: rangos compatibles (para desarrollo y para Streamlit Community Cloud).
 - `requirements.lock.txt`: versiones exactas probadas en **Python 3.12.3** (la imagen Docker las usa).
 - Se usa `opencv-python-headless` (sin interfaz gráfica), necesario en servidores.
-- CI en GitHub Actions: ejecuta las 50 pruebas en Python 3.12 y 3.13 en cada *push*.
+- CI en GitHub Actions: ejecuta las 65 pruebas en Python 3.12 y 3.13 en cada *push*.
 
 ## 6. Lista de verificación de «listo para el piloto»
 

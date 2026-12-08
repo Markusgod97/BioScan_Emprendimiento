@@ -1,6 +1,6 @@
 # 02 · Arquitectura y diseño
 
-Producto: **BioScan v1.1.0**
+Producto: **BioScan v1.2.0**
 
 ## 1. Visión general
 
@@ -33,7 +33,8 @@ flowchart LR
 
 | Módulo | Responsabilidad | Depende de |
 |---|---|---|
-| `app.py` | Panel Streamlit: acceso, páginas (Procesar, Historial, Indicadores, Administración), límites de carga | `service`, `acceso`, `indicadores` |
+| `app.py` | Panel Streamlit: acceso, páginas (Panel general, Procesar, Historial, Indicadores, Administración), límites de carga | `service`, `acceso`, `indicadores`, `ui` |
+| `bioscan/ui.py` | Estilo visual del prototipo (CSS) y componentes HTML (chips, barras, tablas, tarjetas); escapa todo texto de usuario; no importa Streamlit | — (solo biblioteca estándar) |
 | `bioscan/acceso.py` | Roles y autenticación por código; lee secretos de Streamlit o variables de entorno | — (solo biblioteca estándar) |
 | `bioscan/api.py` | API REST, clave de API, límites de carga, traducción de errores a HTTP | `service`, `indicadores` |
 | `bioscan/service.py` | Casos de uso: analizar lote, consultar, validar, cronómetros, exportar, borrar, respaldar, restaurar | `pipeline`, `metrics`, `db` |
@@ -44,8 +45,9 @@ flowchart LR
 | `report.py` | Tabla de indicadores por consola | `indicadores` |
 | `tools/` | Imágenes sintéticas con referencia exacta; marcador de *ground truth*; medición de rendimiento | — |
 
-Regla de dependencias: **la interfaz (`app.py`, `api.py`) nunca habla con `pipeline` ni con SQLite directamente**;
-solo con `service`. Así el panel y la API no pueden divergir.
+Regla de dependencias: **la interfaz (`app.py`, `api.py`) no ejecuta el análisis ni consulta SQLite por su cuenta**: pide todo a `service`
+(y a `indicadores`, que lee de SQLite). Del `pipeline` solo importa el tipo `Parametros` y la función `calibrar_escala`, que son configuración, no análisis.
+Así el panel y la API no pueden divergir.
 
 Diagramas complementarios en Graphviz: [`01_flujo_procesamiento`](diagramas/01_flujo_procesamiento.png),
 [`02_flujo_piloto`](diagramas/02_flujo_piloto.png), [`03_pipeline_vision`](diagramas/03_pipeline_vision.png),

@@ -5,14 +5,14 @@ partículas, las mide (diámetro equivalente, circularidad, relación de aspecto
 estadísticas (media, mediana, D10/D50/D90), guarda el historial y exporta CSV, Excel y PDF. Registra además los
 datos del piloto (cronómetros y validación contra una referencia manual) y calcula los indicadores del PMV.
 
-**Versión 1.1.0** · Práctica profesional (Emprendimiento) · Marcos Jesús López Jaimes, Ingeniería de Software,
+**Versión 1.2.0** · Práctica profesional (Emprendimiento) · Marcos Jesús López Jaimes, Ingeniería de Software,
 Corporación Universitaria Iberoamericana.
 
 | | |
 |---|---|
 | **Sitio desplegado** | _completar con la URL al publicar_ (guía: [docs/06](docs/06_despliegue_y_operacion.md)) |
 | **Estado** | PMV desplegable; **piloto con usuarios reales e imágenes reales pendiente** |
-| **Documentación** | [docs/](docs/README.md) (requisitos, arquitectura, API, pruebas, manual, despliegue, seguridad, gestión, ADR) |
+| **Documentación** | [docs/](docs/README.md) (requisitos, arquitectura, API, pruebas, manual, despliegue, seguridad, gestión, ADR y [guía de sustentación](docs/09_guia_de_sustentacion.md)) |
 
 ## Publicar el sitio (resumen)
 
@@ -50,7 +50,7 @@ uvicorn bioscan.api:app --port 8000   # API en http://localhost:8000/docs
 
 | Qué | Comando |
 |---|---|
-| Pruebas automáticas (50) | `python -m unittest discover -s tests -t . -v` |
+| Pruebas automáticas (65) | `python -m unittest discover -s tests -t . -v` |
 | Indicadores del PMV por consola | `python report.py` |
 | Imágenes sintéticas de prueba | `python tools/make_synthetic.py --salida data/sinteticas --n 6` |
 | Medir rendimiento | `python tools/medir_rendimiento.py` |
@@ -86,7 +86,7 @@ Precisión = VP/(VP+FP) · Recall = VP/(VP+FN) · Exactitud = VP/(VP+FP+FN).
 ## Estructura
 
 ```
-app.py                    panel Streamlit (acceso por roles, páginas)
+app.py                    panel Streamlit (acceso por roles, Panel general y páginas)
 bioscan/
   pipeline.py             visión por computador (OpenCV + scikit-image)
   service.py              casos de uso: lotes, validación, exportación, respaldo
@@ -95,9 +95,10 @@ bioscan/
   indicadores.py          indicadores del PMV desde SQLite
   acceso.py               roles y códigos de acceso
   api.py                  API REST (FastAPI)
+  ui.py                   estilo visual (CSS) y componentes HTML del panel
 report.py                 tabla de indicadores por consola
 tools/                    datos sintéticos, referencia manual, rendimiento
-tests/                    50 pruebas automáticas
+tests/                    65 pruebas automáticas
 data/sinteticas/          6 imágenes sintéticas con referencia exacta
 docs/                     documentación de ingeniería (ver docs/README.md)
 Dockerfile, docker-compose.yml, .github/workflows/ci.yml, .streamlit/, .env.example
@@ -115,6 +116,7 @@ Dockerfile, docker-compose.yml, .github/workflows/ci.yml, .streamlit/, .env.exam
 | [06 · Despliegue y operación](docs/06_despliegue_y_operacion.md) | Publicar, respaldar, resolver problemas |
 | [07 · Seguridad y privacidad](docs/07_seguridad_y_privacidad.md) | Amenazas, controles, Ley 1581 de 2012 |
 | [08 · Gestión del proyecto](docs/08_gestion_del_proyecto.md) | Ciclo de vida, riesgos, configuración, DoD |
+| [09 · Guía de sustentación](docs/09_guia_de_sustentacion.md) | Cómo explicar el sitio, la API, la base de datos y el almacenamiento; guion y preguntas probables |
 | [ADR](docs/adr/README.md) · [CHANGELOG](CHANGELOG.md) | Decisiones e historial de versiones |
 
 ## Limitaciones conocidas (leer antes de usar los resultados)

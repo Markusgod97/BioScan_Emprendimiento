@@ -2,6 +2,32 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico (`MAYOR.MENOR.PARCHE`).
 
+## [1.2.0] — 2026-12-06 · Interfaz del prototipo y guía de sustentación
+
+Objetivo: acercar la interfaz al prototipo de Figma (solo el aspecto; las cifras salen siempre de datos reales) y documentar el sistema para la sustentación final.
+
+### Agregado
+- **Panel general** (página inicial): lotes, imágenes analizadas, partículas medidas y tiempo ahorrado, más los lotes recientes con su estado de validación. Un grupo ve solo lo suyo; el administrador, todo. «Tiempo ahorrado» muestra **SIN DATOS** si ningún lote tiene los dos cronómetros (`service.resumen_panel`).
+- **Acceso en dos paneles** (presentación de BioScan + formulario) con el aviso de tratamiento de datos.
+- **Cola de procesamiento** del lote (archivo, avance, partículas, tiempo, estado y validación por imagen) y **vista comparativa** original / segmentación con las estadísticas de la imagen (D10/D50/D90, circularidad, relación de aspecto).
+- Columna **clasificación** en las mediciones (aislada, separada de aglomerado, toca el borde).
+- `bioscan/ui.py`: CSS y componentes HTML (chips, barras, tablas, tarjetas); todo texto de usuario se escapa.
+- **Guía de sustentación** (`docs/09`): flujo completo, arquitectura, base de datos, API (ejemplos probados), almacenamiento, guion de demostración, preguntas probables y afirmaciones que no se deben hacer.
+- 15 pruebas nuevas (de 50 a **65**): resumen del panel, componentes de interfaz, Panel general, botón de navegación, cierre de sesión y orden del histograma.
+
+### Cambiado
+- Barra lateral azul marino con el usuario de la sesión; el menú arranca en «Panel general» y se recuerda en `st.session_state["pagina"]`.
+- Tema (`.streamlit/config.toml`) con la paleta del prototipo: azul `#2563EB`, fondo `#F6F8FC`.
+- Capturas de la documentación regeneradas; la prueba de extremo a extremo con navegador pasó a **13 comprobaciones**.
+
+### Corregido
+- **El histograma de diámetros salía desordenado**: Vega ordenaba los intervalos como texto («107,6» antes que «67,3»). Ahora conserva el orden numérico (`sort=None`); hay una prueba de regresión.
+
+### Limitaciones conocidas
+- Las mismas de la 1.1.0: imagen Docker sin construir, flujo de GitHub Actions sin ejecutar, disco efímero en Streamlit Community Cloud y validación solo con imágenes sintéticas.
+- El estilo depende de selectores del HTML de Streamlit (el menú lateral cubre el HTML actual y el anterior); una actualización mayor de Streamlit podría requerir retocar `ui.css()`.
+- La interfaz se verificó con Streamlit 1.67 y Chromium; no se probó en otros navegadores ni en pantallas pequeñas.
+
 ## [1.1.0] — 2026-11-30 · Listo para despliegue
 
 Objetivo: dejar el sitio **publicable** (no solo local) y con documentación de ingeniería completa.

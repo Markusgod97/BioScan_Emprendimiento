@@ -253,8 +253,11 @@ class TestDashboard(BaseTemporal):
         with self._sin_acceso_configurado():
             at = self._app().run()
             self.assertFalse(at.exception, at.exception)
+            self.assertEqual(at.title[0].value, "Panel general")                # la app abre en el resumen
+            self.assertEqual(list(at.sidebar.radio[0].options),
+                             ["Panel general", "Procesar lote", "Historial", "Indicadores del piloto"])
+            at.sidebar.radio[0].set_value("Procesar lote").run()
             self.assertEqual(at.title[0].value, "Procesar lote")
-            self.assertEqual(list(at.sidebar.radio[0].options), ["Procesar lote", "Historial", "Indicadores del piloto"])
             at.checkbox[0].check()
             at.button[0].click().run()
             self.assertFalse(at.exception, at.exception)
@@ -265,6 +268,7 @@ class TestDashboard(BaseTemporal):
     def test_sin_imagenes_avisa_y_no_guarda(self):
         with self._sin_acceso_configurado():
             at = self._app().run()
+            at.sidebar.radio[0].set_value("Procesar lote").run()
             at.button[0].click().run()
             self.assertTrue(any("al menos una imagen" in w.value for w in at.warning))
             self.assertEqual(service.listar_lotes(), [])
@@ -309,8 +313,9 @@ class TestDashboard(BaseTemporal):
             at.button[0].click().run()
             self.assertFalse(at.exception, at.exception)
             self.assertEqual(at.session_state["sesion"].grupo, "Grupo A")
-            self.assertEqual(list(at.sidebar.radio[0].options), ["Procesar lote", "Historial"])
+            self.assertEqual(list(at.sidebar.radio[0].options), ["Panel general", "Procesar lote", "Historial"])
 
+            at.sidebar.radio[0].set_value("Procesar lote").run()
             at.checkbox[0].check()
             at.button[0].click().run()                                         # procesa las imágenes de ejemplo
             self.assertEqual({l["grupo"] for l in service.listar_lotes(grupo="Grupo A")}, {"Grupo A"})
@@ -328,12 +333,146 @@ class TestDashboard(BaseTemporal):
             at = self._app().run()
             at.text_input[0].set_value("administrador-1")
             at.button[0].click().run()
-            self.assertEqual(list(at.sidebar.radio[0].options), ["Procesar lote", "Historial", "Indicadores del piloto", "Administración"])
+            self.assertEqual(list(at.sidebar.radio[0].options),
+                             ["Panel general", "Procesar lote", "Historial", "Indicadores del piloto", "Administración"])
             at.sidebar.radio[0].set_value("Historial").run()
             self.assertEqual(set(at.dataframe[0].value["Grupo"]), {"Grupo B"})
             at.sidebar.radio[0].set_value("Administración").run()
             self.assertFalse(at.exception, at.exception)
             self.assertEqual(at.title[0].value, "Administración")
+
+    # ---- Panel general (resumen con datos reales) ----
+    def test_panel_general_vacio_no_inventa_cifras(self):
+        with self._sin_acceso_configurado():
+            at = self._app().run()
+            self.assertFalse(at.exception, at.exception)
+            valores = {m.label: m.value for m in at.metric}
+            self.assertEqual(valores["Lotes"], "0")
+            self.assertEqual(valores["Imágenes analizadas"], "0")
+            self.assertEqual(valores["Tiempo ahorrado"], "SIN DATOS")
+
+    def test_panel_general_muestra_solo_los_datos_del_grupo(self):
+        img, _, _, nm = generar(15)
+        service.analizar_lote("Grupo B", "ajeno", [("x.png", _png(img))], nm, Parametros(recorte_inferior_px=60))
+        env = {"BIOSCAN_CODIGO_ADMIN": "administrador-1", "BIOSCAN_CODIGOS_GRUPOS": "Grupo A=codigo-grupo-a1;Grupo B=codigo-grupo-b1"}
+        with mock.patch.dict(os.environ, env):
+            at = self._app().run()
+            at.text_input[0].set_value("codigo-grupo-a1")
+            at.button[0].click().run()
+            self.assertFalse(at.exception, at.exception)
+            self.assertEqual({m.label: m.value for m in at.metric}["Lotes"], "0")       # el lote del Grupo B no cuenta
+            self.assertNotIn("ajeno", " ".join(m.value for m in at.markdown))
+
+    def test_el_boton_del_panel_lleva_a_procesar_lote(self):
+        with self._sin_acceso_configurado():
+            at = self._app().run()
+            at.button[0].click().run()
+            self.assertEqual(at.session_state["pagina"], "Procesar lote")
+            self.assertEqual(at.title[0].value, "Procesar lote")
+
+    def test_el_histograma_conserva_el_orden_de_los_intervalos(self):
+        import json
+        img, _, _, nm = generar(16)
+        service.analizar_lote("Grupo A", "h", [("x.png", _png(img))], nm, Parametros(recorte_inferior_px=60))
+        with self._sin_acceso_configurado():
+            at = self._app().run()
+            at.sidebar.radio[0].set_value("Historial").run()
+            self.assertFalse(at.exception, at.exception)
+            graficos = at.get("vega_lite_chart")
+            self.assertEqual(len(graficos), 1)
+            spec = json.loads(graficos[0].proto.spec)
+            self.assertIsNone(spec["encoding"]["x"]["sort"])          # sin esto Vega ordena "107.6" antes que "67.3"
+
+    def test_salir_limpia_la_sesion_y_vuelve_al_acceso(self):
+        env = {"BIOSCAN_CODIGO_ADMIN": "administrador-1", "BIOSCAN_CODIGOS_GRUPOS": "Grupo A=codigo-grupo-a1"}
+        with mock.patch.dict(os.environ, env):
+            at = self._app().run()
+            at.text_input[0].set_value("codigo-grupo-a1")
+            at.button[0].click().run()
+            at.sidebar.radio[0].set_value("Historial").run()
+            salir = [b for b in at.sidebar.button if b.label == "Salir"][0]
+            salir.click().run()
+            self.assertNotIn("sesion", at.session_state)
+            self.assertNotIn("pagina", at.session_state)
+            self.assertEqual(len(at.sidebar.radio), 0)
+
+
+class TestResumenPanel(BaseTemporal):
+    def _lote(self, grupo, semilla):
+        img, _, _, nm = generar(semilla)
+        return service.analizar_lote(grupo, f"lote {semilla}", [("a.png", _png(img))], nm, Parametros(recorte_inferior_px=60))
+
+    def test_sin_datos(self):
+        r = service.resumen_panel()
+        self.assertEqual((r["n_lotes"], r["n_imagenes"], r["n_particulas"], r["recientes"]), (0, 0, 0, []))
+        self.assertIsNone(r["ahorro_s"])
+
+    def test_totales_y_filtro_por_grupo(self):
+        a = self._lote("Grupo A", 31)
+        self._lote("Grupo B", 32)
+        todo = service.resumen_panel()
+        solo_a = service.resumen_panel(grupo="Grupo A")
+        self.assertEqual((todo["n_lotes"], todo["n_imagenes"]), (2, 2))
+        self.assertEqual((solo_a["n_lotes"], solo_a["n_imagenes"]), (1, 1))
+        self.assertEqual(solo_a["recientes"][0]["id"], a["lote_id"])
+        self.assertEqual(todo["n_particulas"], sum(l["n_particulas"] for l in todo["recientes"]))
+        self.assertGreater(todo["n_particulas"], solo_a["n_particulas"])
+        self.assertEqual(todo["recientes"][0]["grupo"], "Grupo B")             # el más nuevo primero
+
+    def test_ahorro_solo_con_los_dos_cronometros(self):
+        a = self._lote("Grupo A", 33)
+        b = self._lote("Grupo A", 34)
+        service.fijar_tiempos(a["lote_id"], manual_s=3600)                      # solo uno de los dos
+        self.assertIsNone(service.resumen_panel()["ahorro_s"])
+        service.fijar_tiempos(a["lote_id"], bioscan_usuario_s=600)
+        self.assertEqual(service.resumen_panel()["ahorro_s"], 3000)
+        service.fijar_tiempos(b["lote_id"], manual_s=1200, bioscan_usuario_s=1500)  # puede ser negativo: no se maquilla
+        r = service.resumen_panel()
+        self.assertEqual((r["ahorro_s"], r["lotes_con_tiempos"]), (2700, 2))
+
+    def test_validacion_se_cuenta_por_analisis(self):
+        from tests.test_bioscan import _csv
+        img, _, pts, nm = generar(35)
+        r = service.analizar_lote("Grupo A", "v", [("a.png", _png(img))], nm, Parametros(recorte_inferior_px=60))
+        self.assertEqual(service.resumen_panel()["recientes"][0]["n_validadas"], 0)
+        service.validar_analisis(r["analisis_ids"][0], _csv(pts))
+        self.assertEqual(service.resumen_panel()["recientes"][0]["n_validadas"], 1)
+
+
+class TestUi(unittest.TestCase):
+    def test_el_texto_del_usuario_se_escapa(self):
+        from bioscan import ui
+        malo = "<img src=x onerror=alert(1)>"
+        self.assertNotIn("<img", ui.chip(malo))
+        self.assertNotIn("<img", ui.tabla([malo], [[malo, 1]]))
+        self.assertIn("&lt;img", ui.tabla(["c"], [[malo]]))
+        self.assertNotIn("<img", ui.datos([(malo, malo)]))
+
+    def test_el_html_de_confianza_no_se_escapa_dos_veces(self):
+        from bioscan import ui
+        t = ui.tabla(["Estado"], [[ui.chip("Completado", "ok")]])
+        self.assertIn("<span class='bs-chip ok'>Completado</span>", t)
+        self.assertNotIn("&lt;span", t)
+
+    def test_tono_desconocido_cae_en_neutro(self):
+        from bioscan import ui
+        self.assertIn("neutro", ui.chip("x", "inventado"))
+
+    def test_estado_de_validacion(self):
+        from bioscan import ui
+        self.assertIn("Sin validar", ui.estado_validacion(3, 0))
+        self.assertIn("Validación parcial", ui.estado_validacion(3, 1))
+        self.assertIn("Validado", ui.estado_validacion(3, 3))
+        self.assertIn("Sin validar", ui.estado_validacion(0, 0))
+
+    def test_barra_se_mantiene_entre_0_y_100(self):
+        from bioscan import ui
+        self.assertIn("width:100%", ui.barra(250))
+        self.assertIn("width:0%", ui.barra(-5))
+
+    def test_iniciales(self):
+        from bioscan import ui
+        self.assertEqual(ui.iniciales("Grupo 1"), "G1")
 
 
 if __name__ == "__main__":

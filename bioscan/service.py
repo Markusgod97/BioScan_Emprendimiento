@@ -163,6 +163,36 @@ def listar_lotes(ruta_db: str | Path | None = None, grupo: str | None = None) ->
         con.close()
 
 
+def resumen_panel(ruta_db: str | Path | None = None, grupo: str | None = None, recientes: int = 5) -> dict:
+    """Datos del «Panel general»: totales y últimos lotes, solo de lo registrado (con `grupo`, solo de ese grupo).
+
+    `ahorro_s` suma (tiempo manual − tiempo con BioScan) de los lotes que tienen AMBOS cronómetros; si ninguno los tiene
+    vale None (el panel muestra «SIN DATOS»: nada se estima).
+    """
+    sql = ("SELECT l.id, l.grupo, l.nombre, l.creado, l.n_imagenes, l.tiempo_proceso_s, l.tiempo_manual_s, "
+           "l.tiempo_bioscan_usuario_s, COUNT(a.id) AS n_analisis, COALESCE(SUM(a.n_particulas), 0) AS n_particulas, "
+           "COALESCE(SUM(CASE WHEN a.exactitud IS NOT NULL THEN 1 ELSE 0 END), 0) AS n_validadas "
+           "FROM lotes l LEFT JOIN analisis a ON a.lote_id = l.id")
+    args: tuple = ()
+    if grupo is not None:
+        sql += " WHERE l.grupo = ?"
+        args = (grupo,)
+    con = db.conectar(ruta_db)
+    try:
+        lotes = [dict(f) for f in con.execute(sql + " GROUP BY l.id ORDER BY l.id DESC", args)]
+    finally:
+        con.close()
+    con_tiempos = [l for l in lotes if l["tiempo_manual_s"] and l["tiempo_bioscan_usuario_s"]]
+    return {
+        "n_lotes": len(lotes),
+        "n_imagenes": sum(l["n_analisis"] for l in lotes),
+        "n_particulas": sum(l["n_particulas"] for l in lotes),
+        "ahorro_s": sum(l["tiempo_manual_s"] - l["tiempo_bioscan_usuario_s"] for l in con_tiempos) if con_tiempos else None,
+        "lotes_con_tiempos": len(con_tiempos),
+        "recientes": lotes[:recientes],
+    }
+
+
 def obtener_lote(lote_id: int, ruta_db: str | Path | None = None) -> dict:
     con = db.conectar(ruta_db)
     try:

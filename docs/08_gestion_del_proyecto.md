@@ -1,6 +1,6 @@
 # 08 · Gestión del proyecto
 
-Producto: **BioScan v1.1.0** · Contexto: práctica profesional (modalidad Emprendimiento), Corporación Universitaria Iberoamericana.
+Producto: **BioScan v1.2.0** · Contexto: práctica profesional (modalidad Emprendimiento), Corporación Universitaria Iberoamericana.
 
 > Este documento describe **cómo se gestionó y se mantiene** el proyecto. Donde no hay un dato registrado (fechas de
 > hitos anteriores, horas de esfuerzo, resultados del piloto) se dice así; **no se rellenó con estimaciones**.
@@ -24,7 +24,7 @@ flowchart LR
     A[Necesidad / retroalimentación] --> B[Requisito<br/>RF · RNF · CU]
     B --> C[Diseño<br/>y decisión ADR]
     C --> D[Código<br/>+ pruebas]
-    D --> E{¿50 pruebas OK<br/>en 3.12 y 3.13?}
+    D --> E{¿65 pruebas OK<br/>en 3.12 y 3.13?}
     E -- no --> D
     E -- sí --> F[Documentar y<br/>versionar]
     F --> G[Entrega del corte<br/>y revisión de la tutoría]
@@ -35,7 +35,7 @@ flowchart LR
 
 | Práctica | Cómo se aplica |
 |---|---|
-| Pruebas automáticas | 50 pruebas (`unittest`), incluidas las del panel con `streamlit.testing`; se ejecutan antes de entregar ([04](04_plan_de_pruebas.md)) |
+| Pruebas automáticas | 65 pruebas (`unittest`), incluidas las del panel con `streamlit.testing`; se ejecutan antes de entregar ([04](04_plan_de_pruebas.md)) |
 | Integración continua | Flujo de GitHub Actions (`.github/workflows/ci.yml`) en Python 3.12 y 3.13; **definido, aún no ejecutado** porque el repositorio no se ha subido desde este entorno |
 | Documentación como código | Markdown en `docs/`, versionado junto al código; los diagramas están en Mermaid y Graphviz |
 | Decisiones registradas | Una ADR por decisión relevante ([adr/](adr/)) |
@@ -57,7 +57,7 @@ BioScan
 │   ├── Acceso por roles .................... bioscan/acceso.py
 │   └── Herramientas (datos sintéticos, referencia manual, rendimiento, Word) ... tools/
 ├── Calidad
-│   ├── Pruebas automáticas ................. tests/ (50)
+│   ├── Pruebas automáticas ................. tests/ (65)
 │   └── Integración continua ................ .github/workflows/ci.yml
 ├── Despliegue
 │   ├── Streamlit Community Cloud ........... requirements.txt, .streamlit/
@@ -80,6 +80,7 @@ Ver [01 · ERS §1.2](01_ERS_requisitos.md). En resumen: el PMV cubre carga de l
 | Informe del corte 2 | Informe C2 | Entregado |
 | Pitch | Presentación sobre la plantilla institucional | Entregado |
 | **v1.1.0 — listo para despliegue** | Acceso por roles, respaldo, límites, Docker, CI, 50 pruebas y esta documentación | **Entregado el 30-nov-2026** |
+| **v1.2.0 — interfaz del prototipo y guía de sustentación** | Panel general, acceso en dos paneles, cola de lote y visor comparativo, histograma corregido, 65 pruebas y [guía de sustentación](09_guia_de_sustentacion.md) | **Entregado el 6-dic-2026** |
 | Publicación del sitio | URL pública de la app | **Pendiente: la hace el autor** con la guía [06](06_despliegue_y_operacion.md) |
 | Piloto con usuarios reales | Datos en «Indicadores del piloto» | **Pendiente** (corte 3) |
 | Validación con imágenes reales | VP/FP/FN con referencia manual ([04](04_plan_de_pruebas.md) §5.3) | **Pendiente** |
@@ -129,20 +130,20 @@ Un cambio está **terminado** cuando:
 
 - [ ] Cumple un requisito del ERS o resuelve un defecto identificado.
 - [ ] Tiene pruebas automáticas (o se explica por qué no aplica).
-- [ ] Las 50 pruebas (o más) pasan.
+- [ ] Las 65 pruebas (o más) pasan.
 - [ ] No añade secretos ni datos personales al repositorio.
 - [ ] Si toca seguridad, datos o despliegue: se actualizó [07](07_seguridad_y_privacidad.md) o [06](06_despliegue_y_operacion.md).
 - [ ] Si toma una decisión de diseño relevante: hay una ADR.
 - [ ] Queda una entrada en el CHANGELOG.
 
-## 8. Tamaño del producto (medido el 30-nov-2026)
+## 8. Tamaño del producto (medido el 6-dic-2026)
 
 Líneas de código sin contar vacías ni comentarios de línea completa.
 
 | Parte | Archivos | Líneas |
 |---|:-:|--:|
-| Aplicación (panel + paquete `bioscan/` + informe) | 10 | 1 516 |
-| Pruebas automáticas | 2 | 546 |
+| Aplicación (panel + paquete `bioscan/` + informe) | 11 | 1 797 |
+| Pruebas automáticas | 2 | 666 |
 | Herramientas | 4 | 323 |
 
 ## 9. Deuda técnica y evolución

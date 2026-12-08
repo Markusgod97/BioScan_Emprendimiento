@@ -1,6 +1,6 @@
 # 01 · Especificación de requisitos de software (ERS)
 
-Producto: **BioScan v1.1.0** · Formato inspirado en ISO/IEC/IEEE 29148 · Estado: vigente para el PMV
+Producto: **BioScan v1.2.0** · Formato inspirado en ISO/IEC/IEEE 29148 · Estado: vigente para el PMV
 
 ## 1. Introducción
 
@@ -113,7 +113,7 @@ Los requisitos de usuario **R1–R4** provienen del pitch y del Anexo 6; cada un
 | RF-17 | El sistema debe registrar el tiempo de procesamiento automático y permitir registrar el cronómetro del análisis **manual** y del flujo completo **con BioScan** | M |
 | RF-18 | El sistema debe calcular los **indicadores del PMV** exclusivamente a partir de los datos guardados: tiempo por lote, exactitud/precisión/recall, frecuencia de uso y retención (ventana de 30 días); si falta información debe mostrar **SIN DATOS** | M |
 
-### Despliegue, acceso y operación (versión 1.1)
+### Despliegue, acceso y operación (versiones 1.1 y 1.2)
 
 | ID | Requisito | Prio. |
 |---|---|:-:|
@@ -124,6 +124,7 @@ Los requisitos de usuario **R1–R4** provienen del pitch y del Anexo 6; cada un
 | RF-23 | El administrador debe poder **descargar un respaldo** (.zip) de toda la información y **restaurarlo**, validando el contenido antes de reemplazar nada | M |
 | RF-24 | El sistema debe exponer una **API REST** con las mismas capacidades que el panel (lotes, análisis, validación, tiempos, exportación e indicadores) | M |
 | RF-25 | La API debe poder protegerse con una clave (`X-API-Key`), dejando `/health` abierto para la monitorización | M |
+| RF-26 | El panel debe abrir en un **Panel general** con lotes, imágenes analizadas, partículas medidas y tiempo ahorrado, calculados solo con datos guardados (un grupo ve lo suyo; el administrador, todo); el tiempo ahorrado debe decir **SIN DATOS** si ningún lote tiene los dos cronómetros | D |
 
 ## 4. Requisitos no funcionales
 
@@ -189,12 +190,13 @@ flowchart LR
 | **R2** Contar y medir | RF-06…12 | `bioscan/pipeline.py`, vista «Resultado/Paso a paso» | `test_detecta_la_mayoria_de_particulas`, `test_la_escala_convierte_a_nanometros`, `test_imagen_sin_particulas`, `test_ruido_no_se_cuenta_como_particulas`, `test_polaridad_incorrecta_avisa_o_no_inventa`, `test_parametros_invalidos`, `test_imagen_en_grises_y_color_dan_lo_mismo` | Capturas 01, 02 |
 | **R3** Validar | RF-13, RF-14 | `bioscan/metrics.py`, `service.validar_analisis`, `tools/herramienta_ground_truth.py` | `test_deteccion_perfecta`, `test_falso_positivo_falso_negativo_y_fusion`, `test_referencia_invalida`, `test_lectura_csv_con_y_sin_encabezado`, `test_validacion_guarda_metricas` | Captura 03 |
 | **R4** Exportar y comparar | RF-15…18 | `service.exportar_*`, `service.fijar_tiempos`, `bioscan/indicadores.py`, `report.py` | `test_exportaciones_son_archivos_validos`, `test_cronometros`, `test_indicadores_sin_datos_no_estiman_nada`, `test_indicadores_con_datos`, `test_retencion_y_frecuencia_con_fechas_controladas` | Capturas 04–07, 12 |
-| (Despliegue) | RF-19…21, RF-23 | `bioscan/acceso.py`, `app.py`, `service.crear_respaldo/restaurar_respaldo/borrar_lote` | `TestAcceso` (6), `TestRespaldo` (3), `test_borrar_lote`, `test_con_codigos_pide_acceso…`, `test_un_grupo_solo_ve_lo_suyo…`, `test_el_administrador_ve_todo…` | Capturas 08–13 |
-| (API) | RF-24, RF-25 | `bioscan/api.py` | `test_flujo_completo_por_http`, `test_errores_http`, `TestApiClave` (3) | `/docs` |
+| (Despliegue) | RF-19…21, RF-23 | `bioscan/acceso.py`, `app.py`, `service.crear_respaldo/restaurar_respaldo/borrar_lote` | `TestAcceso` (7), `TestRespaldo` (3), `test_borrar_lote`, `test_con_codigos_pide_acceso…`, `test_un_grupo_solo_ve_lo_suyo…`, `test_el_administrador_ve_todo…` | Capturas 08–13 |
+| (API) | RF-24, RF-25 | `bioscan/api.py` | `test_flujo_completo_por_http`, `test_errores_http`, `TestApiClave` (4) | `/docs` |
+| (Panel general) | RF-26 | `app.py` (`pagina_panel`), `service.resumen_panel`, `bioscan/ui.py` | `TestResumenPanel` (4), `TestUi` (6), `test_panel_general_vacio_no_inventa_cifras`, `test_panel_general_muestra_solo_los_datos_del_grupo`, `test_el_boton_del_panel_lleva_a_procesar_lote` | Capturas 14, 15 |
 
 ## 7. Criterios de aceptación del PMV
 
-1. Las 50 pruebas automáticas pasan en Python 3.12 y 3.13.
+1. Las 65 pruebas automáticas pasan en Python 3.12 y 3.13.
 2. Un usuario puede completar R1 → R4 en el panel desplegado, con su código de grupo.
 3. Un grupo **no** puede ver los lotes de otro (verificado en navegador y por prueba automática).
 4. El respaldo se descarga y se puede restaurar.

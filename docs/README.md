@@ -2,7 +2,7 @@
 
 **BioScan** es una plataforma web con visión por computador que cuenta y mide nanopartículas en
 imágenes SEM/TEM. Este directorio contiene la documentación de ingeniería de software del proyecto
-(versión del producto **1.1.0**, documentos revisados el 30 de noviembre de 2026).
+(versión del producto **1.2.0**, documentos revisados el 6 de diciembre de 2026).
 
 | Proyecto | Detalle |
 |---|---|
@@ -24,6 +24,7 @@ imágenes SEM/TEM. Este directorio contiene la documentación de ingeniería de 
 | 06 | [Guía de despliegue y operación](06_despliegue_y_operacion.md) | Publicar el sitio, configurar accesos, respaldos, solución de problemas | Quien administra |
 | 07 | [Seguridad y privacidad](07_seguridad_y_privacidad.md) | Amenazas, controles, tratamiento de datos (Ley 1581 de 2012) | Tutor/a, administración |
 | 08 | [Gestión del proyecto](08_gestion_del_proyecto.md) | Ciclo de vida, alcance, riesgos, configuración, definición de terminado | Tutor/a, equipo |
+| 09 | [Guía de sustentación](09_guia_de_sustentacion.md) | Cómo explicar el sitio, la API, la base de datos y el almacenamiento; guion y preguntas probables | Autor (sustentación final) |
 | — | [Decisiones de arquitectura (ADR)](adr/) | Por qué se eligió cada tecnología o enfoque | Desarrolladores |
 | — | [CHANGELOG](../CHANGELOG.md) | Historial de versiones | Todos |
 
@@ -53,4 +54,4 @@ Los documentos están escritos como Markdown (documentación como código). Para
 python tools/generar_documentacion_docx.py
 ```
 
-Genera `docs/BioScan_Documentacion_v1.1.0.docx` con los diagramas Mermaid convertidos a imagen.
+Genera `docs/BioScan_Documentacion_v1.2.0.docx` con los diagramas Mermaid convertidos a imagen.

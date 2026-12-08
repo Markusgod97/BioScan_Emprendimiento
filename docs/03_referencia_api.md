@@ -1,6 +1,6 @@
 # 03 · Referencia de la API REST
 
-Servicio: **BioScan API v1.1.0** (FastAPI). Especificación máquina-legible: [`openapi.json`](openapi.json).
+Servicio: **BioScan API v1.2.0** (FastAPI). Especificación máquina-legible: [`openapi.json`](openapi.json).
 Documentación interactiva al ejecutarla: `/docs` (Swagger UI) y `/redoc`.
 
 ```bash

@@ -1,6 +1,6 @@
 # 07 · Seguridad y privacidad
 
-Producto: **BioScan v1.1.0** · Alcance: panel (Streamlit), API (FastAPI), base SQLite y archivos de resultado.
+Producto: **BioScan v1.2.0** · Alcance: panel (Streamlit), API (FastAPI), base SQLite y archivos de resultado.
 
 > **Postura.** BioScan está pensado para un **piloto académico con pocos grupos** y datos **anonimizados**. Los controles de abajo
 > son proporcionales a ese uso. No es un sistema con autenticación por persona ni se ha sometido a una auditoría de seguridad
@@ -27,7 +27,7 @@ Producto: **BioScan v1.1.0** · Alcance: panel (Streamlit), API (FastAPI), base 
 | T-03 | Un grupo ve o borra lotes de otro grupo | Usuario legítimo | El grupo se fija por el código (no se elige); el listado filtra por grupo; la vista de lote verifica el permiso; verificado con prueba automática y en navegador | La **API** no distingue grupos (ver §6) |
 | T-04 | Restaurar un respaldo malicioso (*zip-slip*, archivos ajenos, base manipulada) | Administrador engañado | Solo se aceptan nombres con el patrón esperado (`bioscan.db` y `resultados/lote_N/analisis_N/…png/npz`); se rechazan rutas absolutas o con `..`; `PRAGMA integrity_check`; verificación del esquema; tope de 2 GB expandidos; no se toca lo actual si algo falla | El administrador debe restaurar solo respaldos que descargó del propio sistema |
 | T-05 | Inyección SQL | Usuario | Todas las consultas usan parámetros (`?`); no se concatenan valores en el SQL | — |
-| T-06 | Inyección de HTML/JavaScript en el panel | Usuario con nombre de grupo o lote manipulado | Streamlit escapa el texto por defecto; el único HTML dinámico (cabecera del lote) escapa grupo y fecha con `html.escape` | — |
+| T-06 | Inyección de HTML/JavaScript en el panel | Usuario con nombre de grupo o lote manipulado | Streamlit escapa el texto por defecto; el HTML dinámico (cabecera del lote y los componentes de `bioscan/ui.py`: tablas, chips y tarjetas) escapa todo texto de usuario con `html.escape`; solo el HTML que genera el propio módulo se marca como de confianza. Cubierto por `TestUi` | — |
 | T-07 | **Inyección de fórmulas** en CSV/Excel («CSV injection»): un nombre de lote, grupo o archivo que empieza por `=`, `+`, `-` o `@` se ejecutaría al abrir la exportación | Usuario | Las celdas de texto que empiezan por esos caracteres se exportan con apóstrofo inicial; los números no cambian. Cubierto por 2 pruebas | — |
 | T-08 | Agotamiento de recursos subiendo archivos enormes o muchas imágenes | Usuario o atacante autenticado | Límites: 20 imágenes por lote en el panel (100 en la API), 60 MB por imagen, 50 megapíxeles, `maxUploadSize` = 200 MB | Sin límite de lotes por día; sin pruebas de carga |
 | T-09 | Imágenes que explotan el decodificador | Atacante autenticado | OpenCV decodifica en memoria; se rechazan imágenes ilegibles y se comprueban las dimensiones **antes** de procesar | Dependencia de terceros: mantener las bibliotecas actualizadas (§5) |

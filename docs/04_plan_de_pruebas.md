@@ -1,6 +1,6 @@
 # 04 · Plan de pruebas y resultados
 
-Producto: **BioScan v1.1.0** · Última ejecución completa: 29 de noviembre de 2026
+Producto: **BioScan v1.2.0** · Última ejecución completa: 6 de diciembre de 2026
 
 > **Lectura honesta de este documento.** Las pruebas actuales demuestran que **el software funciona** (cálculos,
 > validaciones, seguridad, flujos). **No** demuestran que el método segmente bien **muestras reales** de laboratorio:
@@ -22,18 +22,18 @@ Producto: **BioScan v1.1.0** · Última ejecución completa: 29 de noviembre de 
 Ejecución local:
 
 ```bash
-python -m unittest discover -s tests -t . -v      # 50 pruebas
+python -m unittest discover -s tests -t . -v      # 65 pruebas
 ```
 
 ## 2. Resultados de la última ejecución
 
 | Entorno | Resultado | Duración |
 |---|---|---|
-| Python 3.13 (desarrollo) | **50 de 50 OK** | ≈ 34 s |
-| Python 3.12.3, entorno limpio con `requirements.lock.txt` | **50 de 50 OK** | ≈ 35 s (desde el .zip entregable, copia limpia) |
+| Python 3.13 (desarrollo) | **65 de 65 OK** | ≈ 69 s |
+| Python 3.12.3, entorno limpio con `requirements.lock.txt` | **65 de 65 OK** | ≈ 54 s (ver la nota de verificación del .zip más abajo) |
 | GitHub Actions (3.12 y 3.13) | Se ejecuta al subir el repositorio; el flujo está definido pero **aún no se ha corrido en GitHub** | — |
 
-## 3. Catálogo de pruebas automáticas (50)
+## 3. Catálogo de pruebas automáticas (65)
 
 ### 3.1 Métricas de validación (4)
 | Prueba | Verifica |
@@ -54,7 +54,7 @@ python -m unittest discover -s tests -t . -v      # 50 pruebas
 | `test_parametros_invalidos` | Rechazo de parámetros fuera de rango |
 | `test_imagen_en_grises_y_color_dan_lo_mismo` | Independencia del formato de color |
 
-### 3.3 Servicio y base de datos (11)
+### 3.3 Servicio, base de datos y API (12)
 | Prueba | Verifica |
 |---|---|
 | `test_lote_se_guarda_y_se_consulta` | Persistencia y lectura de lote, análisis y partículas |
@@ -69,16 +69,18 @@ python -m unittest discover -s tests -t . -v      # 50 pruebas
 | `test_retencion_y_frecuencia_con_fechas_controladas` | Ventana de 30 días con fechas simuladas |
 | `test_flujo_completo_por_http` / `test_errores_http` | API: crear, consultar, validar, exportar, borrar; errores 400/404/422 |
 
-### 3.4 Despliegue y seguridad (27)
+### 3.4 Despliegue, seguridad e interfaz (42)
 | Clase | Pruebas | Verifica |
 |---|:-:|---|
 | `TestAcceso` | 7 | Modo abierto sin configuración; lectura desde secretos y desde entorno; prioridad de secretos; permisos por rol; advertencias (código corto o repetido); **detección de los códigos de la plantilla** (`CAMBIAR…`) |
 | `TestServicioDespliegue` | 6 | Filtro de lotes por grupo; rechazo de imágenes que superan el límite de megapíxeles (sin guardar nada); imágenes de ejemplo válidas; medición de almacenamiento; **las exportaciones CSV/Excel neutralizan fórmulas** (nombres que empiezan por `=`, `@`…) y no alteran los números negativos |
 | `TestRespaldo` | 3 | Respaldo y restauración recuperan los datos; restaurar reemplaza lo anterior; **respaldos inválidos o maliciosos se rechazan sin tocar los datos** (siete casos: no es un .zip, sin base de datos, ruta fuera de la carpeta, ruta con `..`, archivo ajeno como un `.py`, base corrupta y base con esquema ajeno) |
 | `TestApiClave` | 4 | API abierta sin clave configurada; 401 sin cabecera o con clave errónea; `/health` abierto e informa la versión; **con la clave de la plantilla la API responde 503** (falla cerrada) |
-| `TestDashboard` | 7 | Panel en modo abierto procesa el ejemplo; aviso sin imágenes; login con código incorrecto; **un grupo solo ve lo suyo y no ve Indicadores ni Administración**; el administrador ve todo y la página de administración; **con códigos de plantilla el acceso queda bloqueado** (sin formulario de entrada); el administrador ve las advertencias de configuración |
+| `TestDashboard` | 12 | **El panel abre en «Panel general»**; panel vacío sin cifras inventadas («SIN DATOS»); el panel de un grupo no cuenta lotes ajenos; el botón del panel lleva a «Procesar lote»; **el histograma conserva el orden de los intervalos**; «Salir» limpia la sesión; procesa el ejemplo en modo abierto; aviso sin imágenes; login con código incorrecto; **un grupo solo ve lo suyo y no ve Indicadores ni Administración**; el administrador ve todo y la página de administración; **con códigos de plantilla el acceso queda bloqueado** (sin formulario de entrada); el administrador ve las advertencias de configuración |
+| `TestResumenPanel` | 4 | `service.resumen_panel`: sin datos; totales y filtro por grupo; el ahorro de tiempo solo con **los dos** cronómetros (puede ser negativo: no se maquilla); validación contada por imagen |
+| `TestUi` | 6 | `ui.py`: el texto del usuario se escapa en chips, tablas y datos; el HTML de confianza no se escapa dos veces; tono desconocido → neutro; estados de validación; barra entre 0 y 100; iniciales |
 
-## 4. Prueba extremo a extremo con navegador real (30-nov-2026)
+## 4. Prueba extremo a extremo con navegador real (6-dic-2026)
 
 Servidor Streamlit real con códigos de prueba (administrador y dos grupos), recorrido con Chromium:
 
@@ -87,16 +89,17 @@ Servidor Streamlit real con códigos de prueba (administrador y dos grupos), rec
 | 1 | Aparece la pantalla de acceso, con el aviso de tratamiento de datos | ✔ |
 | 2 | Sin sesión no se muestra la navegación | ✔ |
 | 3 | Un código incorrecto se rechaza («Código no válido») | ✔ |
-| 4 | Un código de grupo entra y muestra «Sesión: Grupo 1» | ✔ |
-| 5 | El grupo no ve «Indicadores del piloto» ni «Administración» | ✔ |
-| 6 | El lote de ejemplo (3 imágenes sintéticas) se procesa y se guarda | ✔ |
-| 7 | El historial del grupo muestra su lote | ✔ |
-| 8 | «Salir» devuelve a la pantalla de acceso | ✔ |
-| 9 | **El Grupo 2 no ve el lote del Grupo 1** | ✔ |
-| 10 | El administrador abre Indicadores (todo en «SIN DATOS») | ✔ |
-| 11 | «Preparar respaldo» → se descarga un .zip válido con la base y las imágenes | ✔ |
+| 4 | Un código de grupo entra y muestra «Sesión de grupo» con su nombre | ✔ |
+| 5 | La app abre en «Panel general» | ✔ |
+| 6 | El grupo no ve «Indicadores del piloto» ni «Administración» | ✔ |
+| 7 | El lote de ejemplo (3 imágenes sintéticas) se procesa y se guarda | ✔ |
+| 8 | El historial del grupo muestra su lote | ✔ |
+| 9 | «Salir» devuelve a la pantalla de acceso | ✔ |
+| 10 | **El Grupo 2 no ve el lote del Grupo 1** | ✔ |
+| 11 | El administrador abre Indicadores (todo en «SIN DATOS») | ✔ |
+| 12 | «Preparar respaldo» → se descarga un .zip válido con la base y las imágenes | ✔ |
 
-Capturas en `docs/capturas/` (08 a 13). Resultado: **11 de 11 comprobaciones superadas** (la ejecución del guion automático registra 12 verificaciones porque separa el aviso de datos como una comprobación propia). Se repitió tras las últimas correcciones de seguridad.
+Capturas en `docs/capturas/` (08 a 15). Resultado: **12 de 12 comprobaciones superadas** (la ejecución del guion automático registra 13 verificaciones porque separa el aviso de datos como una comprobación propia). Se ejecutó sobre la v1.2.0, ya con la interfaz rediseñada.
 
 ## 5. Validación del pipeline
 

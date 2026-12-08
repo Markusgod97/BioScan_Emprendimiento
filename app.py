@@ -4,6 +4,7 @@ app.py — Dashboard web de BioScan (Streamlit)
 Ejecutar:   streamlit run app.py
 
 Pantallas:
+    0. Panel general        resumen de lo registrado (lotes, imágenes, partículas, tiempo ahorrado)
     1. Procesar lote        carga de imágenes, configuración de lote y resultados
     2. Historial            lotes anteriores (SQLite)
     3. Indicadores piloto   tiempo, métricas, uso y retención            (modo abierto y administrador)
@@ -19,25 +20,17 @@ import time
 from datetime import datetime
 from html import escape
 
+import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from bioscan import __version__, acceso, indicadores, service
+from bioscan import __version__, acceso, indicadores, service, ui
 from bioscan.pipeline import Parametros, calibrar_escala
 
 st.set_page_config(page_title="BioScan", page_icon="🔬", layout="wide")
 
-st.markdown(
-    """
-    <style>
-      .block-container {padding-top: 1.6rem; max-width: 1250px;}
-      [data-testid="stMetricValue"] {font-size: 1.6rem;}
-      .bs-sub {color:#6b7280; margin-top:-0.6rem; margin-bottom:1rem;}
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+st.markdown(ui.css(), unsafe_allow_html=True)
 
 SENSIBILIDAD = {"Baja (separa menos)": 3.0, "Media": 2.0, "Alta (separa más)": 1.0}
 PASOS = [
@@ -79,22 +72,26 @@ def _requerir_sesion() -> acceso.Sesion:
     if sesion is not None:
         return sesion
 
-    st.title("🔬 BioScan")
-    st.markdown("<div class='bs-sub'>Ingresa el código de acceso que te entregó el equipo del piloto.</div>", unsafe_allow_html=True)
-    st.caption(AVISO_DATOS)
-    with st.form("acceso"):
-        codigo = st.text_input("Código de acceso", type="password")
-        entrar = st.form_submit_button("Entrar", type="primary")
-    if entrar:
-        encontrada = acceso.autenticar(cfg, codigo)
-        if encontrada is not None:
-            st.session_state["sesion"] = encontrada
-            st.session_state["fallos"] = 0
-            st.rerun()
-        fallos = st.session_state.get("fallos", 0) + 1
-        st.session_state["fallos"] = fallos
-        time.sleep(min(fallos * RETARDO_FALLO_S, 5.0))   # frena los intentos repetidos
-        st.error("Código no válido.")
+    izq, der = st.columns([1.15, 1], gap="large")
+    izq.markdown(ui.panel_acceso_izquierdo(), unsafe_allow_html=True)
+    with der:
+        st.markdown("<div class='bs-login-der'><h3>Bienvenido a BioScan</h3>"
+                    "<div class='bs-sub'>Ingresa el código de acceso que te entregó el equipo del piloto.</div></div>",
+                    unsafe_allow_html=True)
+        st.caption(AVISO_DATOS)
+        with st.form("acceso"):
+            codigo = st.text_input("Código de acceso", type="password")
+            entrar = st.form_submit_button("Entrar", type="primary")
+        if entrar:
+            encontrada = acceso.autenticar(cfg, codigo)
+            if encontrada is not None:
+                st.session_state["sesion"] = encontrada
+                st.session_state["fallos"] = 0
+                st.rerun()
+            fallos = st.session_state.get("fallos", 0) + 1
+            st.session_state["fallos"] = fallos
+            time.sleep(min(fallos * RETARDO_FALLO_S, 5.0))   # frena los intentos repetidos
+            st.error("Código no válido.")
     st.stop()
 
 
@@ -122,8 +119,14 @@ def histograma(df: pd.DataFrame, unidad: str):
         return
     cuentas, bordes = np.histogram(d, bins=min(20, max(5, len(d) // 4)))
     etiquetas = [f"{(bordes[i] + bordes[i + 1]) / 2:.1f}" for i in range(len(cuentas))]
-    st.caption(f"Distribución de diámetro equivalente ({unidad})")
-    st.bar_chart(pd.DataFrame({"Partículas": cuentas}, index=etiquetas), height=260)
+    # `sort=None` conserva el orden de los intervalos (de menor a mayor); sin él Vega ordena las etiquetas como texto
+    # ("107.6" antes que "67.3") y el histograma sale desordenado.
+    datos = pd.DataFrame({"Diámetro": etiquetas, "Partículas": cuentas})
+    graf = (alt.Chart(datos).mark_bar(color=ui.AZUL)
+            .encode(x=alt.X("Diámetro:N", sort=None, title=f"Diámetro equivalente ({unidad})"),
+                    y=alt.Y("Partículas:Q", title="Partículas"), tooltip=["Diámetro", "Partículas"])
+            .properties(height=260))
+    st.altair_chart(graf)
 
 
 def tarjetas_validacion(m):
@@ -152,6 +155,11 @@ def vista_lote(lote_id: int, clave: str):
     c[2].metric("Tiempo de procesamiento del lote", f"{lote['tiempo_proceso_s']:.2f} s")
     c[3].metric("Tiempo manual (línea base)", f"{lote['tiempo_manual_s'] / 60:.1f} min" if lote["tiempo_manual_s"] else "—")
 
+    filas = [[x["archivo"], ui.barra(100), x["n_particulas"], f"{x['tiempo_proceso_s']:.2f} s", ui.chip("Completado", "ok"),
+              ui.chip("Validada", "ok") if x["exactitud"] is not None else ui.chip("Sin validar", "neutro")] for x in analisis]
+    st.markdown(ui.tarjeta("Cola de procesamiento", ui.tabla(["Archivo", "Progreso", "Partículas", "Tiempo", "Estado", "Validación"], filas)),
+                unsafe_allow_html=True)
+
     opciones = {f"{a['archivo']}": a["id"] for a in analisis}
     elegida = st.selectbox("Imagen", list(opciones), key=f"{clave}_img")
     aid = opciones[elegida]
@@ -161,21 +169,29 @@ def vista_lote(lote_id: int, clave: str):
 
     t_res, t_pasos, t_med, t_val, t_exp = st.tabs(["Resultado", "Paso a paso", "Mediciones", "Validación", "Exportar y cronómetro"])
     with t_res:
+        st.markdown("<div class='bs-visor'><span>VISTA COMPARATIVA</span><span>imagen original · segmentación</span></div>", unsafe_allow_html=True)
+        v1, v2 = st.columns(2)
+        v1.image(str(service.ruta_imagen(aid, "1_original")), caption="Imagen original (grises)", width="stretch")
+        v2.image(str(service.ruta_imagen(aid, "5_segmentacion")), caption="Superposición de segmentación · verde: aislada · naranja: separada de un aglomerado", width="stretch")
         izq, der = st.columns([3, 2])
-        izq.image(str(service.ruta_imagen(aid, "5_segmentacion")), caption="Verde: partícula aislada · Naranja: separada de un aglomerado", width="stretch")
-        with der:
+        with izq:
             histograma(df, a["unidad"])
-            st.caption(
-                f"D10 {a['d10']} · D50 {a['d50']} · D90 {a['d90']} ({a['unidad']}) · "
-                f"circularidad media {a['circularidad_media']} · relación de aspecto media {a['relacion_aspecto_media']}"
-            )
+        with der:
+            st.markdown(ui.tarjeta(f"Distribución del tamaño ({a['unidad']})", ui.datos([
+                ("D10", a["d10"]), ("D50", a["d50"]), ("D90", a["d90"]),
+                ("Circularidad media", a["circularidad_media"]), ("Relación de aspecto", a["relacion_aspecto_media"]),
+                ("Aglomerados separados", a["n_aglomerados"])])), unsafe_allow_html=True)
     with t_pasos:
         st.caption("Cómo llegó BioScan al resultado: cada etapa del pipeline, para que el análisis no sea una caja negra.")
         cols = st.columns(3)
         for i, (paso, titulo) in enumerate(PASOS):
             cols[i % 3].image(str(service.ruta_imagen(aid, paso)), caption=titulo, width="stretch")
     with t_med:
-        st.dataframe(df, width="stretch", height=380)
+        vista = df.copy()
+        if {"toca_borde", "de_aglomerado"} <= set(vista.columns):
+            vista["clasificación"] = np.where(vista["toca_borde"] == 1, "Toca el borde",
+                                              np.where(vista["de_aglomerado"] == 1, "Separada de aglomerado", "Aislada"))
+        st.dataframe(vista, width="stretch", height=380)
     with t_val:
         st.write(
             "Compara la detección con una referencia marcada a mano (CSV con columnas `x` e `y`, "
@@ -219,7 +235,62 @@ def vista_lote(lote_id: int, clave: str):
 # ----------------------------------------------------------------------------
 # páginas
 # ----------------------------------------------------------------------------
+def _ir_a(pagina: str):
+    st.session_state["pagina"] = pagina
+
+
+def _duracion(segundos):
+    if segundos is None:
+        return "SIN DATOS"
+    signo = "−" if segundos < 0 else ""
+    s = abs(segundos)
+    return f"{signo}{s / 3600:.1f} h" if s >= 3600 else f"{signo}{s / 60:.0f} min"
+
+
+def pagina_panel():
+    """Resumen de lo registrado (solo datos reales). Un grupo ve lo suyo; el administrador, todo."""
+    ambito = "todos los grupos" if SESION.ve_todo else SESION.grupo
+    st.markdown(ui.eyebrow(f"Espacio de trabajo · {ambito}"), unsafe_allow_html=True)
+    st.title("Panel general")
+    st.markdown(ui.subtitulo("Tus lotes, imágenes y análisis en un solo lugar. Todas las cifras salen de lo registrado."), unsafe_allow_html=True)
+    r = service.resumen_panel(grupo=None if SESION.ve_todo else SESION.grupo)
+    c = st.columns(4)
+    c[0].metric("Lotes", r["n_lotes"])
+    c[1].metric("Imágenes analizadas", r["n_imagenes"])
+    c[2].metric("Partículas medidas", f"{r['n_particulas']:,}".replace(",", "."))
+    c[3].metric("Tiempo ahorrado", _duracion(r["ahorro_s"]),
+                help="Suma de (tiempo manual − tiempo con BioScan) de los lotes que tienen los dos cronómetros. "
+                     "Sin cronómetros no se calcula.")
+    izq, der = st.columns([3, 2])
+    with izq:
+        if r["recientes"]:
+            cols = ["Lote", "Grupo", "Fecha", "Imágenes", "Partículas", "Validación"] if SESION.ve_todo else \
+                   ["Lote", "Fecha", "Imágenes", "Partículas", "Validación"]
+            filas = []
+            for l in r["recientes"]:
+                fila = [f"Lote {l['id']} · {l['nombre']}", l["grupo"], str(l["creado"])[:16].replace("-", "\u2011").replace(" ", "\u00a0"), l["n_analisis"], l["n_particulas"],
+                        ui.estado_validacion(l["n_analisis"], l["n_validadas"])]
+                if not SESION.ve_todo:
+                    fila.pop(1)
+                filas.append(fila)
+            st.markdown(ui.tarjeta("Lotes recientes", ui.tabla(cols, filas)), unsafe_allow_html=True)
+        else:
+            st.markdown(ui.tarjeta("Lotes recientes", "<p>Aún no hay lotes. Procesa el primero para ver aquí sus resultados.</p>"),
+                        unsafe_allow_html=True)
+    with der:
+        if r["recientes"]:
+            u = r["recientes"][0]
+            st.markdown(ui.tarjeta("Último lote", ui.datos([
+                ("Lote", f"N.º {u['id']}"), ("Imágenes", u["n_analisis"]), ("Procesamiento", f"{u['tiempo_proceso_s']:.1f} s"),
+                ("Nombre", u["nombre"])])),
+                unsafe_allow_html=True)
+        st.markdown(ui.tarjeta("Empieza con una imagen", "<p>Carga una muestra (o las imágenes de ejemplo), elige la escala y obtén el "
+                               "conteo y el tamaño de las partículas.</p>"), unsafe_allow_html=True)
+        st.button("Procesar un lote", type="primary", on_click=_ir_a, args=("Procesar lote",))
+
+
 def pagina_procesar():
+    st.markdown(ui.eyebrow("Espacio de trabajo · Procesamiento de lotes"), unsafe_allow_html=True)
     st.title("Procesar lote")
     st.markdown("<div class='bs-sub'>Sube imágenes SEM/TEM y obtén conteo, tamaño y forma de las partículas, con vista paso a paso.</div>", unsafe_allow_html=True)
     st.caption(AVISO_DATOS)
@@ -312,6 +383,7 @@ def pagina_procesar():
 
 
 def pagina_historial():
+    st.markdown(ui.eyebrow("Espacio de trabajo · Historial"), unsafe_allow_html=True)
     st.title("Historial")
     lotes = service.listar_lotes(grupo=None if SESION.ve_todo else SESION.grupo)
     if not lotes:
@@ -326,6 +398,7 @@ def pagina_historial():
 
 
 def pagina_indicadores():
+    st.markdown(ui.eyebrow("Piloto · Indicadores del PMV"), unsafe_allow_html=True)
     st.title("Indicadores del piloto")
     st.markdown("<div class='bs-sub'>Se calculan solo con lo registrado en SQLite. Donde no hay datos dice «SIN DATOS»: nada se estima.</div>", unsafe_allow_html=True)
     ind = indicadores.calcular()
@@ -345,6 +418,7 @@ def _mb(n: int) -> str:
 
 
 def pagina_admin():
+    st.markdown(ui.eyebrow("Administración · Datos del piloto"), unsafe_allow_html=True)
     st.title("Administración")
     st.markdown("<div class='bs-sub'>Respaldo y restauración de los datos del piloto.</div>", unsafe_allow_html=True)
     uso = service.uso_almacenamiento()
@@ -380,27 +454,27 @@ def pagina_admin():
 # ----------------------------------------------------------------------------
 # navegación
 # ----------------------------------------------------------------------------
-PAGINAS = {"Procesar lote": pagina_procesar, "Historial": pagina_historial}
+PAGINAS = {"Panel general": pagina_panel, "Procesar lote": pagina_procesar, "Historial": pagina_historial}
 if SESION.rol in (acceso.ROL_ABIERTO, acceso.ROL_ADMIN):
     PAGINAS["Indicadores del piloto"] = pagina_indicadores
 if SESION.es_admin:
     PAGINAS["Administración"] = pagina_admin
 
 with st.sidebar:
-    st.markdown("### 🔬 BioScan")
-    st.caption("Visión artificial para caracterizar nanopartículas · PMV")
-    pagina = st.radio("Navegación", list(PAGINAS), label_visibility="collapsed")
+    st.markdown(ui.marca_lateral(), unsafe_allow_html=True)
+    pagina = st.radio("Navegación", list(PAGINAS), key="pagina", label_visibility="collapsed")
     st.divider()
     if SESION.rol == acceso.ROL_ABIERTO:
         st.caption("Modo abierto: no hay códigos de acceso configurados y todos los lotes son visibles. "
                    "No subas datos reales de investigación en una instalación pública.")
     else:
-        st.caption(f"Sesión: {'administrador' if SESION.es_admin else SESION.grupo}")
+        st.markdown(ui.usuario_lateral("Administrador" if SESION.es_admin else SESION.grupo,
+                                       "Ve todos los grupos" if SESION.es_admin else "Sesión de grupo"), unsafe_allow_html=True)
         if SESION.es_admin:
             for aviso in _config_acceso().advertencias():
                 st.warning(aviso)
         if st.button("Salir"):
-            for k in ("sesion", "lote_activo", "respaldo"):
+            for k in ("sesion", "lote_activo", "respaldo", "pagina"):
                 st.session_state.pop(k, None)
             st.rerun()
     st.caption("Los datos de este panel salen del historial SQLite y de las imágenes que subes.")

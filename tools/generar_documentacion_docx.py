@@ -21,7 +21,7 @@ SALIDA = Path(sys.argv[1]) if len(sys.argv) > 1 else DOCS / f"BioScan_Documentac
 
 ORDEN = ["README.md", "01_ERS_requisitos.md", "02_arquitectura_y_diseno.md", "03_referencia_api.md", "04_plan_de_pruebas.md",
          "05_manual_de_usuario.md", "06_despliegue_y_operacion.md", "07_seguridad_y_privacidad.md", "08_gestion_del_proyecto.md",
-         "adr/README.md", *sorted(p.name and f"adr/{p.name}" for p in (DOCS / "adr").glob("ADR-*.md"))]
+         "09_guia_de_sustentacion.md", "adr/README.md", *sorted(p.name and f"adr/{p.name}" for p in (DOCS / "adr").glob("ADR-*.md"))]
 ENLACE_LOCAL = re.compile(r"(?<!!)\[([^\]]+)\]\((?!https?://|#|mailto:)[^)]*\)")     # enlaces a otros .md: se deja el texto
 BLOQUE_MERMAID = re.compile(r"```mermaid\n(.*?)```", re.S)
 

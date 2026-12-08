@@ -1,7 +1,8 @@
 # 05 · Manual de usuario
 
 **BioScan** cuenta y mide nanopartículas en tus imágenes SEM/TEM, te deja comprobar el resultado contra tu propio conteo manual
-y exporta los datos. Este manual cubre el panel web. Las capturas son del sitio funcionando con **imágenes sintéticas de prueba**.
+y exporta los datos. Este manual cubre el panel web. Las capturas son del sitio funcionando con **imágenes sintéticas de prueba**;
+los nombres de lote, los cronómetros y las cifras que se ven en ellas son **valores de prueba**, no resultados del piloto.
 
 > **Antes de empezar.** BioScan es un método clásico de visión por computador: funciona muy bien con partículas nítidas y
 > separadas, y se degrada con imágenes muy densas, de bajo contraste o con fondo texturizado. **Revisa siempre el resultado a
@@ -18,6 +19,21 @@ y exporta los datos. Este manual cubre el panel web. Las capturas son del sitio 
 - Si el código es incorrecto verás «Código no válido» y tendrás que esperar unos segundos antes de reintentar.
 - Para terminar, pulsa **Salir** en la barra lateral (recomendado en equipos compartidos).
 - Si el sitio dice «Modo abierto» en la barra lateral, no hay códigos configurados y todos los lotes son visibles: **no subas datos reales**.
+
+### Panel general (página de inicio)
+
+Al entrar se abre el **Panel general**, un resumen de lo que hay registrado. Todas las cifras salen de la base de datos; nada es un ejemplo.
+
+![Panel general](capturas/14_panel_general.png)
+
+- **Lotes, Imágenes analizadas y Partículas medidas:** conteos de tu grupo (el administrador ve todos los grupos).
+- **Tiempo ahorrado:** suma de (tiempo manual − tiempo con BioScan) de los lotes que tienen **los dos** cronómetros. Si ninguno los tiene dice **SIN DATOS**; el sistema no lo estima.
+- **Lotes recientes:** los últimos cinco, con su estado de validación (*Sin validar*, *Validación parcial* o *Validado*).
+- **Procesar un lote:** lleva a la página de carga. El menú de la izquierda sirve para moverte entre páginas.
+
+Mientras no haya lotes, el panel lo dice y muestra ceros:
+
+![Panel general sin datos](capturas/15_panel_general_sin_datos.png)
 
 ## 2. Procesar un lote (R1 · Cargar lote)
 
@@ -53,11 +69,12 @@ Al terminar se abre el lote (también desde **Historial**):
 ![Resultado del lote](capturas/10_grupo_historial_lote.png)
 
 - **Tarjetas del lote:** imágenes, partículas totales, tiempo de procesamiento y tiempo manual.
+- **Cola de procesamiento:** una fila por imagen con el número de partículas, el tiempo y si ya se validó contra la referencia manual.
 - **Tarjetas de la imagen elegida:** partículas detectadas, aglomerados separados, diámetro medio y mediana (en nm o px) y tiempo.
 - **Pestañas:**
-  - **Resultado:** imagen con las partículas marcadas y el histograma de diámetros.
+  - **Resultado:** vista comparativa (imagen original a la izquierda, segmentación a la derecha), histograma de diámetros y las estadísticas D10/D50/D90, circularidad y relación de aspecto.
   - **Paso a paso:** las cinco etapas del análisis (original → preprocesada → umbral → distancia → segmentación). Úsala para decidir si confías en el conteo.
-  - **Mediciones:** una fila por partícula (posición, área, diámetro, circularidad, relación de aspecto).
+  - **Mediciones:** una fila por partícula (posición, área, diámetro, circularidad, relación de aspecto) y su **clasificación**: *Aislada*, *Separada de aglomerado* o *Toca el borde*.
   - **Validación:** compara contra tu conteo manual.
   - **Exportar y cronómetro:** descargas y tiempos.
 - **Avisos:** si BioScan detecta que la imagen no tiene estructura, que la polaridad parece incorrecta o que el contraste es muy bajo, lo dice en lugar de inventar un número. Hazles caso.
